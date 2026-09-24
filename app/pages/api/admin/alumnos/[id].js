@@ -59,6 +59,8 @@ export default async function handler(req, res) {
       // datos habían quedado precargados con el intento anterior.
       if (req.query.soloHistorial) {
         await client.query('DELETE FROM lecturas_velocidad_intentos WHERE alumno_id = $1', [id]);
+        await client.query('DELETE FROM vocacional_respuestas WHERE alumno_id = $1', [id]);
+        await client.query('DELETE FROM tmms_respuestas WHERE alumno_id = $1', [id]);
         await client.query('UPDATE alumnos SET ficha_registro = NULL WHERE id = $1', [id]);
         await client.query('COMMIT');
         return res.status(200).json({ ok: true, soloHistorial: true });
@@ -67,6 +69,11 @@ export default async function handler(req, res) {
       // Sin ese parámetro: borra la cuenta completa del alumno.
       await client.query('DELETE FROM lecturas_velocidad_intentos WHERE alumno_id = $1', [id]);
       await client.query('DELETE FROM password_resets WHERE alumno_id = $1', [id]);
+      // vocacional_respuestas NO tiene ON DELETE CASCADE (a diferencia de
+      // tmms_respuestas y hamilton_evaluaciones, que si la tienen) -- hay
+      // que borrarla explicitamente o el DELETE de abajo falla por la
+      // llave foranea si el alumno ya presento el test vocacional.
+      await client.query('DELETE FROM vocacional_respuestas WHERE alumno_id = $1', [id]);
       await client.query('DELETE FROM alumnos WHERE id = $1', [id]);
       await client.query('COMMIT');
       return res.status(200).json({ ok: true, soloHistorial: false });

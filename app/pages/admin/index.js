@@ -625,6 +625,252 @@ export default function AdminPage() {
   // especial de psicología. El resultado nunca se guarda en el estado del
   // componente más allá de mientras está montado — al cambiar de alumno o
   // salir de esta pestaña, se pierde y hay que volver a poner la clave.
+  // Panel de "Bienestar" (TMMS-24): lista quién ya contestó (sin datos
+  // sensibles) y permite desbloquear el resultado de un alumno con la clave
+  // especial de psicología. El resultado nunca se guarda en el estado del
+  // componente más allá de mientras está montado — al cambiar de alumno o
+  // salir de esta pestaña, se pierde y hay que volver a poner la clave.
+  // Se abre desde el botón "✏️ Editar preguntas" dentro del engrane de
+  // PanelBienestar (reemplaza al bloque de solo-lectura "Ver las 24
+  // afirmaciones" que había antes).
+  //
+  // Editor de las 24 preguntas del TMMS-24: el texto se puede corregir,
+  // pero la subescala (Atención/Claridad/Regulación) y el orden NUNCA se
+  // editan desde aquí — son parte del instrumento validado y de eso
+  // depende el cálculo de percepción/comprensión/regulación en
+  // guardar.js. Por eso no hay botón de "agregar" ni "borrar" pregunta.
+  function EditorPreguntasBienestar() {
+    const [preguntas, setPreguntas] = useState(null);
+    const [editandoId, setEditandoId] = useState(null);
+    const [textoEdit, setTextoEdit] = useState('');
+    const [guardandoId, setGuardandoId] = useState(null);
+
+    useEffect(() => {
+      fetch('/api/admin/bienestar-preguntas')
+        .then((r) => r.json())
+        .then(setPreguntas);
+    }, []);
+
+    function iniciarEdicion(p) {
+      setEditandoId(p.id);
+      setTextoEdit(p.texto);
+    }
+
+    async function guardar(id) {
+      if (!textoEdit.trim()) {
+        mostrarToast('El texto no puede quedar vacío', 'error');
+        return;
+      }
+      setGuardandoId(id);
+      const res = await fetch(`/api/admin/bienestar-preguntas/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto: textoEdit }),
+      });
+      const data = await res.json();
+      setGuardandoId(null);
+      if (!res.ok) {
+        mostrarToast(data.error, 'error');
+        return;
+      }
+      setPreguntas((prev) => prev.map((p) => (p.id === id ? data : p)));
+      setEditandoId(null);
+      mostrarToast('Pregunta actualizada ✓', 'exito');
+    }
+
+    if (!preguntas) return <p style={{ color: '#888', fontSize: 13 }}>Cargando…</p>;
+
+    const etiquetasSubescala = { atencion: '🎯 Atención', claridad: '💡 Claridad', regulacion: '⚖️ Regulación' };
+    const grupos = ['atencion', 'claridad', 'regulacion'].map((clave) => ({
+      clave,
+      etiqueta: etiquetasSubescala[clave],
+      items: preguntas.filter((p) => p.subescala === clave).sort((a, b) => a.orden_subescala - b.orden_subescala),
+    }));
+
+    return (
+      <div>
+        <div style={{ background: '#fff8e6', border: '1px solid #f0d060', borderRadius: 10, padding: 14, marginBottom: 20, fontSize: 12, color: '#6b5900' }}>
+          ⚠️ Solo se puede corregir la redacción de cada pregunta. La subescala y el orden están fijos porque
+          de ellos depende el cálculo de Atención/Claridad/Regulación — cambiarlos invalidaría el resultado.
+        </div>
+
+        {grupos.map((grupo) => (
+          <div key={grupo.clave} style={{ marginBottom: 24 }}>
+            <h3 style={{ fontSize: 13, fontWeight: 700, color: '#555', margin: '0 0 10px 0' }}>
+              {grupo.etiqueta} <span style={{ fontWeight: 400, color: '#aaa' }}>({grupo.items.length} preguntas)</span>
+            </h3>
+            {grupo.items.map((p) => (
+              <div key={p.id} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 10, padding: 12, marginBottom: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: '#4a90d9', flexShrink: 0 }}>#{p.orden_global}</span>
+                  {editandoId === p.id ? (
+                    <input
+                      value={textoEdit}
+                      onChange={(e) => setTextoEdit(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && guardar(p.id)}
+                      autoFocus
+                      style={{ flex: 1, height: 34, padding: '0 10px', borderRadius: 6, border: '1px solid #4a90d9', fontSize: 13, boxSizing: 'border-box' }}
+                    />
+                  ) : (
+                    <span style={{ flex: 1, fontSize: 13, color: '#333' }}>{p.texto}</span>
+                  )}
+                  {editandoId === p.id ? (
+                    <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                      <button
+                        onClick={() => guardar(p.id)}
+                        disabled={guardandoId === p.id}
+                        style={{ width: 30, height: 30, border: 'none', borderRadius: 6, background: '#4a90d9', color: '#fff', cursor: 'pointer', fontSize: 13 }}
+                      >
+                        ✓
+                      </button>
+                      <button
+                        onClick={() => setEditandoId(null)}
+                        style={{ width: 30, height: 30, border: '1px solid #ddd', borderRadius: 6, background: '#fff', cursor: 'pointer', fontSize: 13 }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => iniciarEdicion(p)}
+                      title="Editar texto"
+                      style={{ width: 30, height: 30, flexShrink: 0, border: 'none', borderRadius: 6, background: '#eef1f5', cursor: 'pointer', fontSize: 13 }}
+                    >
+                      ✏️
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  function EditorPreguntasVocacional() {
+    const [items, setItems] = useState(null);
+    const [editandoId, setEditandoId] = useState(null);
+    const [textoEdit, setTextoEdit] = useState('');
+    const [guardandoId, setGuardandoId] = useState(null);
+    const [busqueda, setBusqueda] = useState('');
+
+    useEffect(() => {
+      fetch('/api/admin/vocacional-preguntas')
+        .then((r) => r.json())
+        .then(setItems);
+    }, []);
+
+    function iniciarEdicion(it) {
+      setEditandoId(it.id);
+      setTextoEdit(it.texto);
+    }
+
+    async function guardar(id) {
+      if (!textoEdit.trim()) {
+        mostrarToast('El texto no puede quedar vacio', 'error');
+        return;
+      }
+      setGuardandoId(id);
+      const res = await fetch(`/api/admin/vocacional-preguntas/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto: textoEdit }),
+      });
+      const data = await res.json();
+      setGuardandoId(null);
+      if (!res.ok) {
+        mostrarToast(data.error, 'error');
+        return;
+      }
+      setItems((prev) => prev.map((it) => (it.id === id ? data : it)));
+      setEditandoId(null);
+      mostrarToast('Actividad actualizada ✓', 'exito');
+    }
+
+    if (!items) return <p style={{ color: '#888', fontSize: 13 }}>Cargando...</p>;
+
+    const etiquetasArea = {
+      I: '🎨 I. Arte y Creatividad',
+      II: '👥 II. Ciencias Sociales',
+      III: '💼 III. Economica, Administrativa y Financiera',
+      IV: '⚙️ IV. Ciencia y Tecnologia',
+      V: '🌿 V. Ciencias Ecologicas, Biologicas y de la Salud',
+    };
+    const q = busqueda.trim().toLowerCase();
+    const itemsFiltrados = q ? items.filter((it) => it.texto.toLowerCase().includes(q)) : items;
+    const grupos = ['I', 'II', 'III', 'IV', 'V'].map((clave) => ({
+      clave,
+      etiqueta: etiquetasArea[clave],
+      items: itemsFiltrados.filter((it) => it.area === clave).sort((a, b) => a.orden_area - b.orden_area),
+    }));
+
+    return (
+      <div>
+        <div style={{ background: '#fff8e6', border: '1px solid #f0d060', borderRadius: 10, padding: 14, marginBottom: 20, fontSize: 12, color: '#6b5900' }}>
+          ⚠️ Solo se puede corregir la redaccion de cada actividad. El area y el orden estan fijos porque de
+          ellos depende el calculo del resultado por area, cambiarlos invalidaria el resultado.
+        </div>
+        <input
+          placeholder="Buscar actividad..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          style={{ width: '100%', height: 40, padding: '0 14px', borderRadius: 10, border: '1px solid #e5e7eb', fontSize: 14, boxSizing: 'border-box', marginBottom: 20 }}
+        />
+        {grupos.map((grupo) => (
+          <div key={grupo.clave} style={{ marginBottom: 24 }}>
+            <h3 style={{ fontSize: 13, fontWeight: 700, color: '#555', margin: '0 0 10px 0' }}>
+              {grupo.etiqueta} <span style={{ fontWeight: 400, color: '#aaa' }}>({grupo.items.length})</span>
+            </h3>
+            {grupo.items.map((it) => (
+              <div key={it.id} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 10, padding: 12, marginBottom: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: '#4a90d9', flexShrink: 0 }}>#{it.orden_global}</span>
+                  {editandoId === it.id ? (
+                    <input
+                      value={textoEdit}
+                      onChange={(e) => setTextoEdit(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && guardar(it.id)}
+                      autoFocus
+                      style={{ flex: 1, height: 34, padding: '0 10px', borderRadius: 6, border: '1px solid #4a90d9', fontSize: 13, boxSizing: 'border-box' }}
+                    />
+                  ) : (
+                    <span style={{ flex: 1, fontSize: 13, color: '#333' }}>{it.texto}</span>
+                  )}
+                  {editandoId === it.id ? (
+                    <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                      <button
+                        onClick={() => guardar(it.id)}
+                        disabled={guardandoId === it.id}
+                        style={{ width: 30, height: 30, border: 'none', borderRadius: 6, background: '#4a90d9', color: '#fff', cursor: 'pointer', fontSize: 13 }}
+                      >
+                        ✓
+                      </button>
+                      <button
+                        onClick={() => setEditandoId(null)}
+                        style={{ width: 30, height: 30, border: '1px solid #ddd', borderRadius: 6, background: '#fff', cursor: 'pointer', fontSize: 13 }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => iniciarEdicion(it)}
+                      title="Editar texto"
+                      style={{ width: 30, height: 30, flexShrink: 0, border: 'none', borderRadius: 6, background: '#eef1f5', cursor: 'pointer', fontSize: 13 }}
+                    >
+                      ✏️
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   function PanelBienestar() {
     const [lista, setLista] = useState(null);
     const [alumnoAbiertoId, setAlumnoAbiertoId] = useState(null);
@@ -634,12 +880,23 @@ export default function AdminPage() {
     const [consultando, setConsultando] = useState(false);
     const [mostrandoAfirmaciones, setMostrandoAfirmaciones] = useState(false);
     const [menuConfigAbierto, setMenuConfigAbierto] = useState(false);
+    const [mostrandoEditorPreguntas, setMostrandoEditorPreguntas] = useState(false);
     const [claveActualInput, setClaveActualInput] = useState('');
     const [claveNuevaInput, setClaveNuevaInput] = useState('');
     const [mensajeCambioClave, setMensajeCambioClave] = useState(null); // { texto, tipo }
     const [busqueda, setBusqueda] = useState('');
     const [pagina, setPagina] = useState(1);
     const POR_PAGINA = 20;
+
+    // --- Borrado individual con clave de psicología ---
+    // `borrandoAlumnoId` controla qué fila muestra el mini-formulario de
+    // "escribe la clave para borrar" (solo uno a la vez, distinto del que
+    // se usa para "Ver resultado" — pueden estar abiertos ambos a la vez
+    // en filas distintas sin pisarse).
+    const [borrandoAlumnoId, setBorrandoAlumnoId] = useState(null);
+    const [claveBorrarInput, setClaveBorrarInput] = useState('');
+    const [errorClaveBorrar, setErrorClaveBorrar] = useState('');
+    const [eliminando, setEliminando] = useState(false);
 
     async function cambiarClavePsicologia() {
       setMensajeCambioClave(null);
@@ -682,6 +939,34 @@ export default function AdminPage() {
       setClaveInput('');
       setResultado(null);
       setErrorClave('');
+    }
+
+    // Cierra el mini-formulario de borrado y limpia lo capturado.
+    function cerrarBorrado() {
+      setBorrandoAlumnoId(null);
+      setClaveBorrarInput('');
+      setErrorClaveBorrar('');
+    }
+
+    async function confirmarBorrado(alumnoId) {
+      setErrorClaveBorrar('');
+      setEliminando(true);
+      const res = await fetch('/api/bienestar/resultado', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alumnoId, clave: claveBorrarInput }),
+      });
+      const data = await res.json();
+      setEliminando(false);
+      if (!res.ok) {
+        setErrorClaveBorrar(data.error);
+        return;
+      }
+      // Quita al alumno de la lista local sin recargar todo desde el servidor
+      setLista((prev) => prev.filter((a) => a.alumno_id !== alumnoId));
+      if (alumnoAbiertoId === alumnoId) cerrarDetalle();
+      cerrarBorrado();
+      mostrarToast('Resultado de Bienestar borrado ✓', 'exito');
     }
 
     if (!lista) return <p style={{ color: '#888', fontSize: 13 }}>Cargando…</p>;
@@ -737,6 +1022,19 @@ export default function AdminPage() {
                 </div>
               )}
 
+              <button
+                onClick={() => setMostrandoEditorPreguntas(!mostrandoEditorPreguntas)}
+                style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 600, marginBottom: 8, marginTop: 4, paddingTop: 10, borderTop: '1px solid #f0f0f0' }}
+              >
+                ✏️ Editar preguntas
+                <span>{mostrandoEditorPreguntas ? '▲' : '▼'}</span>
+              </button>
+              {mostrandoEditorPreguntas && (
+                <div style={{ maxHeight: 400, overflowY: 'auto', marginBottom: 12, paddingRight: 4 }}>
+                  <EditorPreguntasBienestar />
+                </div>
+              )}
+
               <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 10 }}>
                 <p style={{ fontSize: 13, fontWeight: 600, margin: '0 0 8px 0' }}>🔑 Cambiar clave de psicología</p>
                 <p style={{ fontSize: 11, color: '#888', margin: '0 0 8px 0' }}>
@@ -781,19 +1079,44 @@ export default function AdminPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {listaPagina.map((a) => (
             <div key={a.alumno_id} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 14 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div style={{ minWidth: 0 }}>
                   <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{a.nombre}</p>
                   <p style={{ margin: '2px 0 0 0', fontSize: 12, color: '#888' }}>
                     {a.email} · {new Date(a.creado_en).toLocaleDateString('es-MX')}
                   </p>
                 </div>
-                <button
-                  onClick={() => (alumnoAbiertoId === a.alumno_id ? cerrarDetalle() : (setAlumnoAbiertoId(a.alumno_id), setResultado(null), setClaveInput(''), setErrorClave('')))}
-                  style={{ fontSize: 12, border: '1px solid #ddd', background: '#fff', borderRadius: 999, padding: '7px 14px', cursor: 'pointer' }}
-                >
-                  {alumnoAbiertoId === a.alumno_id ? 'Cerrar' : '🔒 Ver resultado'}
-                </button>
+                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                  <button
+                    onClick={() => {
+                      if (alumnoAbiertoId === a.alumno_id) { cerrarDetalle(); return; }
+                      cerrarBorrado();
+                      setAlumnoAbiertoId(a.alumno_id);
+                      setResultado(null);
+                      setClaveInput('');
+                      setErrorClave('');
+                    }}
+                    style={{ fontSize: 12, border: '1px solid #ddd', background: '#fff', borderRadius: 999, padding: '7px 14px', cursor: 'pointer' }}
+                  >
+                    {alumnoAbiertoId === a.alumno_id ? 'Cerrar' : '🔒 Ver resultado'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (borrandoAlumnoId === a.alumno_id) { cerrarBorrado(); return; }
+                      cerrarDetalle();
+                      setBorrandoAlumnoId(a.alumno_id);
+                      setClaveBorrarInput('');
+                      setErrorClaveBorrar('');
+                    }}
+                    title="Borrar resultado de Bienestar de este alumno"
+                    style={{
+                      width: 34, height: 34, flexShrink: 0, border: 'none', borderRadius: 8, cursor: 'pointer',
+                      background: '#fdeceb', color: '#c0392b', fontSize: 15,
+                    }}
+                  >
+                    🗑️
+                  </button>
+                </div>
               </div>
 
               {alumnoAbiertoId === a.alumno_id && (
@@ -825,6 +1148,41 @@ export default function AdminPage() {
                       <p style={{ margin: 0 }}><strong>Regulación:</strong> {resultado.regulacion} — {resultado.nivelRegulacion}</p>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Mini-formulario de borrado: pide la misma clave de
+                  psicología, y exige un clic extra en "Sí, borrar" para
+                  evitar un borrado accidental con un solo clic. */}
+              {borrandoAlumnoId === a.alumno_id && (
+                <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #f0f0f0' }}>
+                  <p style={{ fontSize: 12, color: '#7a1f14', margin: '0 0 8px 0' }}>
+                    ⚠️ Esto borra por completo el resultado de Bienestar de <strong>{a.nombre}</strong> (no se puede deshacer). Escribe la clave de psicología para confirmar.
+                  </p>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input
+                      type="password"
+                      placeholder="Clave de psicología"
+                      value={claveBorrarInput}
+                      onChange={(e) => setClaveBorrarInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && claveBorrarInput && confirmarBorrado(a.alumno_id)}
+                      style={{ flex: 1, height: 38, padding: '0 12px', borderRadius: 8, border: '1px solid #e5e7eb', fontSize: 13, boxSizing: 'border-box' }}
+                    />
+                    <button
+                      onClick={() => confirmarBorrado(a.alumno_id)}
+                      disabled={eliminando || !claveBorrarInput}
+                      style={{ height: 38, padding: '0 16px', background: '#c0392b', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', opacity: (eliminando || !claveBorrarInput) ? 0.6 : 1 }}
+                    >
+                      {eliminando ? '...' : 'Sí, borrar'}
+                    </button>
+                    <button
+                      onClick={cerrarBorrado}
+                      style={{ height: 38, padding: '0 14px', background: '#fff', border: '1px solid #ddd', borderRadius: 8, fontSize: 13, cursor: 'pointer' }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                  {errorClaveBorrar && <p style={{ color: '#c0392b', fontSize: 12, marginTop: 6 }}>{errorClaveBorrar}</p>}
                 </div>
               )}
             </div>
@@ -1123,6 +1481,12 @@ export default function AdminPage() {
         const g = JSON.parse(guardadoRaw);
         if (g.categoriaActivaId) setCategoriaActivaId(g.categoriaActivaId);
         if (g.vistaGeneral) setVistaGeneral(g.vistaGeneral);
+        if (g.subVistaDiagnostico) setSubVistaDiagnostico(g.subVistaDiagnostico);
+        if (g.subVistaUsuarios) setSubVistaUsuarios(g.subVistaUsuarios);
+        if (g.alumnoSeleccionadoId) {
+          verDetalleAlumno(g.alumnoSeleccionadoId);
+          if (g.mostrandoFicha) setMostrandoFicha(true);
+        }
         if (g.editandoId) {
           setEditandoId(g.editandoId);
           setEditPregunta(g.editPregunta || '');
@@ -1187,6 +1551,10 @@ export default function AdminPage() {
         JSON.stringify({
           categoriaActivaId,
           vistaGeneral,
+          subVistaDiagnostico,
+          subVistaUsuarios,
+          alumnoSeleccionadoId,
+          mostrandoFicha,
           editandoId,
           editPregunta,
           editImagenUrl,
@@ -1207,6 +1575,10 @@ export default function AdminPage() {
     hidratado,
     categoriaActivaId,
     vistaGeneral,
+    subVistaDiagnostico,
+    subVistaUsuarios,
+    alumnoSeleccionadoId,
+    mostrandoFicha,
     editandoId,
     editPregunta,
     editImagenUrl,
@@ -3517,12 +3889,11 @@ export default function AdminPage() {
         <div style={{ background: '#f8fafc', minHeight: '100%' }}>
         <div style={{ maxWidth: 780, margin: '0 auto', padding: '32px 24px' }}>
           <h1 style={{ margin: 0, fontSize: 22, fontWeight: 'bold', color: '#0f2a44' }}>Vocacional</h1>
-          <div style={{ background: '#fff', border: '1px dashed #ccc', borderRadius: 16, padding: 32, textAlign: 'center', marginTop: 20 }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>🎯</div>
-            <p style={{ color: '#888', fontSize: 14, margin: 0 }}>
-              Aún no hay contenido cargado para el test vocacional. En cuanto se defina el instrumento a usar, se habilitará aquí con la misma estructura que Lecturas de velocidad.
-            </p>
-          </div>
+          <p style={{ color: '#888', fontSize: 13, margin: '4px 0 24px 0' }}>
+            Test Goldenberg-Merchan: 80 actividades agrupadas en 5 areas de interes vocacional.
+            El resultado se le muestra directamente al alumno al terminar.
+          </p>
+          <EditorPreguntasVocacional />
         </div>
         </div>
       )}

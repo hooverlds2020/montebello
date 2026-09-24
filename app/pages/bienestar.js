@@ -1,36 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 
-// Las 24 afirmaciones oficiales del instrumento TMMS-24 ("¿Qué es lo que
-// siento?"). Son fijas, no configurables desde el admin — el instrumento
-// no se modifica.
-const AFIRMACIONES = [
-  'Presto mucha atención a los sentimientos.',
-  'Normalmente me preocupo mucho por lo que siento.',
-  'Normalmente dedico tiempo a pensar en mis emociones.',
-  'Pienso que merece la pena prestar atención a mis emociones y estado de ánimo.',
-  'Dejo que mis sentimientos afecten a mis pensamientos.',
-  'Pienso en mi estado de ánimo constantemente.',
-  'A menudo pienso en mis sentimientos.',
-  'Presto mucha atención a cómo me siento.',
-  'Tengo claros mis sentimientos.',
-  'Frecuentemente puedo definir mis sentimientos.',
-  'Casi siempre sé cómo me siento.',
-  'Normalmente conozco mis sentimientos sobre las personas.',
-  'A menudo me doy cuenta de mis sentimientos en diferentes situaciones.',
-  'Siempre puedo decir cómo me siento.',
-  'A veces puedo decir cuáles son mis emociones.',
-  'Puedo llegar a comprender mis sentimientos.',
-  'Aunque a veces me siento triste, suelo tener una visión optimista.',
-  'Aunque me sienta mal, procuro pensar en cosas agradables.',
-  'Cuando estoy triste, pienso en todos los placeres de la vida.',
-  'Intento tener pensamientos positivos aunque me sienta mal.',
-  'Si doy demasiadas vueltas a las cosas, complicándolas, trato de calmarme.',
-  'Me preocupo por tener un buen estado de ánimo.',
-  'Tengo mucha energía cuando me siento feliz.',
-  'Cuando estoy enfadado intento cambiar mi estado de ánimo.',
-];
-
 const ESCALA = [
   { valor: 1, texto: 'Nada de acuerdo' },
   { valor: 2, texto: 'Algo de acuerdo' },
@@ -39,12 +9,39 @@ const ESCALA = [
   { valor: 5, texto: 'Totalmente de acuerdo' },
 ];
 
+// Todas las preguntas en una sola "página" (sin paginar) — se dejó así a
+// propósito tras probar el paginado por bloques.
+const POR_PAGINA = 24;
+
+function CirculoProgreso({ porcentaje }) {
+  const radio = 26;
+  const circunferencia = 2 * Math.PI * radio;
+  const offset = circunferencia - (porcentaje / 100) * circunferencia;
+  return (
+    <div style={{ position: 'relative', width: 64, height: 64, flexShrink: 0 }}>
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r={radio} fill="none" stroke="#eee" strokeWidth="5" />
+        <circle
+          cx="32" cy="32" r={radio} fill="none" stroke="#4a90d9" strokeWidth="5"
+          strokeDasharray={circunferencia} strokeDashoffset={offset} strokeLinecap="round"
+          transform="rotate(-90 32 32)" style={{ transition: 'stroke-dashoffset 0.25s ease' }}
+        />
+      </svg>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: '#333' }}>
+        {porcentaje}%
+      </div>
+    </div>
+  );
+}
+
 export default function Bienestar() {
   const router = useRouter();
   const [cargando, setCargando] = useState(true);
   const [estado, setEstado] = useState(null);
+  const [afirmaciones, setAfirmaciones] = useState(null);
   const [genero, setGenero] = useState('');
   const [respuestas, setRespuestas] = useState(Array(24).fill(null));
+  const [pagina, setPagina] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [finalizado, setFinalizado] = useState(false);
@@ -56,13 +53,15 @@ export default function Bienestar() {
         return res.json();
       })
       .then(() => {
-        fetch('/api/bienestar/estado')
-          .then((r) => r.json())
-          .then((d) => {
-            setEstado(d);
-            if (d.generoGuardado) setGenero(d.generoGuardado);
-            setCargando(false);
-          });
+        Promise.all([
+          fetch('/api/bienestar/estado').then((r) => r.json()),
+          fetch('/api/bienestar/preguntas').then((r) => r.json()),
+        ]).then(([d, preguntas]) => {
+          setEstado(d);
+          if (d.generoGuardado) setGenero(d.generoGuardado);
+          if (Array.isArray(preguntas)) setAfirmaciones(preguntas);
+          setCargando(false);
+        });
       })
       .catch(() => router.push('/login'));
   }, []);
@@ -97,9 +96,9 @@ export default function Bienestar() {
     router.push('/login');
   }
 
-  const contenedor = { maxWidth: 720, margin: '0 auto', padding: '32px 20px' };
+  const contenedor = { maxWidth: 820, margin: '0 auto', padding: '32px 20px' };
 
-  if (cargando) {
+  if (cargando || !afirmaciones) {
     return <div style={{ padding: 40, textAlign: 'center', color: '#888' }}>Cargando…</div>;
   }
 
@@ -140,6 +139,18 @@ export default function Bienestar() {
     );
   }
 
+  const totalRespondidas = respuestas.filter((r) => r != null).length;
+  const porcentaje = Math.round((totalRespondidas / 24) * 100);
+  const totalPaginas = Math.ceil(afirmaciones.length / POR_PAGINA);
+  const inicio = pagina * POR_PAGINA;
+  const esUltimaPagina = pagina === totalPaginas - 1;
+
+  function responder(indiceGlobal, valor) {
+    const copia = [...respuestas];
+    copia[indiceGlobal] = valor;
+    setRespuestas(copia);
+  }
+
   return (
     <div style={contenedor}>
       <h2 style={{ fontSize: 18, marginBottom: 4 }}>¿Qué es lo que siento?</h2>
@@ -147,7 +158,7 @@ export default function Bienestar() {
         Lee cada frase y elige qué tan de acuerdo estás. No hay respuestas correctas ni incorrectas — responde con lo primero que sientas, sin pensarlo demasiado.
       </p>
 
-      <div style={{ background: '#fafbfc', border: '1px solid #eee', borderRadius: 10, padding: 16, marginBottom: 20 }}>
+      <div style={{ background: '#fafbfc', border: '1px solid #eee', borderRadius: 10, padding: 16, marginBottom: 24 }}>
         <p style={{ margin: '0 0 10px 0', fontSize: 14, fontWeight: 600 }}>Género</p>
         <div style={{ display: 'flex', gap: 10 }}>
           {[{ v: 'M', l: 'Hombre' }, { v: 'F', l: 'Mujer' }].map((g) => (
@@ -167,35 +178,84 @@ export default function Bienestar() {
         </div>
       </div>
 
-      {AFIRMACIONES.map((texto, i) => (
-        <div key={i} style={{ marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid #f0f0f0' }}>
-          <p style={{ margin: '0 0 10px 0', fontSize: 14 }}>{i + 1}. {texto}</p>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {ESCALA.map((op) => (
-              <button
-                key={op.valor}
-                onClick={() => {
-                  const copia = [...respuestas];
-                  copia[i] = op.valor;
-                  setRespuestas(copia);
-                }}
-                title={op.texto}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+        <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#222' }}>
+          Pregunta {inicio + 1} a {Math.min(inicio + POR_PAGINA, afirmaciones.length)} de {afirmaciones.length}
+        </p>
+        <CirculoProgreso porcentaje={porcentaje} />
+      </div>
+
+      {/* Una sola cuadrícula (CSS Grid) compartida entre el stepper y las
+          preguntas: cada número y su pregunta ocupan LA MISMA fila de la
+          grid, así que sin importar cuánto mida cada pregunta (el texto
+          puede envolver 1 o 2 líneas, los botones también), el número
+          siempre queda exactamente a su altura — nunca se desfasan. */}
+      <div
+        className="bienestar-grid"
+        style={{ display: 'grid', gridTemplateColumns: '40px 1fr', columnGap: 20, position: 'relative' }}
+      >
+        {/* Línea vertical continua detrás de todos los números, de la
+            primera a la última fila. */}
+        <div
+          className="bienestar-linea"
+          style={{
+            gridColumn: 1, gridRow: `1 / ${afirmaciones.length + 1}`,
+            justifySelf: 'center', width: 2, background: '#e5e7eb', zIndex: 0,
+          }}
+        />
+
+        {afirmaciones.map((texto, i) => {
+          const respondida = respuestas[i] != null;
+          return (
+            <div
+              key={`paso-${i}`}
+              className="bienestar-paso"
+              style={{ gridColumn: 1, gridRow: i + 1, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}
+            >
+              <span
+                title={`Pregunta ${i + 1}${respondida ? ' — respondida' : ''}`}
                 style={{
-                  flex: '1 0 60px', padding: '8px 4px', borderRadius: 8, cursor: 'pointer', fontSize: 12, textAlign: 'center',
-                  border: respuestas[i] === op.valor ? '2px solid #4a90d9' : '1px solid #ddd',
-                  background: respuestas[i] === op.valor ? '#eaf2fb' : '#fff',
-                  color: respuestas[i] === op.valor ? '#3a5b7a' : '#555',
-                  fontWeight: respuestas[i] === op.valor ? 600 : 400,
+                  width: 30, height: 30, borderRadius: '50%', fontSize: 12, fontWeight: 700,
+                  background: respondida ? '#22c55e' : '#eee',
+                  color: respondida ? '#fff' : '#888',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                 }}
               >
-                {op.valor}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+                {i + 1}
+              </span>
+            </div>
+          );
+        })}
 
-      {error && <p style={{ color: '#c0392b', fontSize: 13, marginBottom: 12 }}>{error}</p>}
+        {afirmaciones.map((texto, i) => (
+          <div
+            key={`pregunta-${i}`}
+            style={{ gridColumn: 2, gridRow: i + 1, paddingBottom: 20, marginBottom: 20, borderBottom: i < afirmaciones.length - 1 ? '1px solid #f0f0f0' : 'none' }}
+          >
+            <p style={{ margin: '0 0 12px 0', fontSize: 15, fontWeight: 500 }}>{texto}</p>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {ESCALA.map((op) => (
+                <button
+                  key={op.valor}
+                  onClick={() => responder(i, op.valor)}
+                  title={op.texto}
+                  style={{
+                    flex: '1 0 90px', padding: '10px 6px', borderRadius: 8, cursor: 'pointer', fontSize: 12, textAlign: 'center',
+                    border: respuestas[i] === op.valor ? '2px solid #4a90d9' : '1px solid #ddd',
+                    background: respuestas[i] === op.valor ? '#eaf2fb' : '#fff',
+                    color: respuestas[i] === op.valor ? '#3a5b7a' : '#555',
+                    fontWeight: respuestas[i] === op.valor ? 600 : 400,
+                  }}
+                >
+                  {op.texto}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {error && <p style={{ color: '#c0392b', fontSize: 13, marginTop: 4, marginBottom: 12 }}>{error}</p>}
 
       <div style={{ textAlign: 'center', marginTop: 20 }}>
         <button
@@ -209,6 +269,13 @@ export default function Bienestar() {
           {enviando ? 'Guardando…' : 'Terminar'}
         </button>
       </div>
+
+      <style jsx global>{`
+        @media (max-width: 560px) {
+          .bienestar-grid { grid-template-columns: 1fr !important; }
+          .bienestar-paso, .bienestar-linea { display: none !important; }
+        }
+      `}</style>
     </div>
   );
 }

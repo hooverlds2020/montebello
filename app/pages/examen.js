@@ -41,6 +41,7 @@ export default function Examen() {
   const [alumno, setAlumno] = useState(null);
   const [lecturaDisponibleAhora, setLecturaDisponibleAhora] = useState(false);
   const [bienestarDisponibleAhora, setBienestarDisponibleAhora] = useState(false);
+  const [vocacionalDisponibleAhora, setVocacionalDisponibleAhora] = useState(false);
   const [umbralAprobacion, setUmbralAprobacion] = useState(60); // valor por defecto mientras carga
   const [intentosPermitidos, setIntentosPermitidos] = useState(0); // 0 = ilimitados
   const [instruccionesExamen, setInstruccionesExamen] = useState(null);
@@ -82,10 +83,17 @@ export default function Examen() {
         if (!res.ok) throw new Error();
         return res.json();
       })
-      .then((data) => {
+      .then(async (data) => {
         setAlumno(data);
-        cargarHistorial();
-        cargarEnProgreso();
+        // Se espera a que historial y enProgreso terminen de cargar ANTES
+        // de quitar la pantalla de carga -- si no, hay una fraccion de
+        // segundo donde historial sigue en null y el dashboard muestra por
+        // error "Aun no has presentado tu examen" (el estado por defecto),
+        // aunque el alumno ya tenga historial real, hasta que el fetch
+        // resuelve y se corrige solo. Mas notorio al ir y volver entre
+        // /examen y otras paginas (Vocacional, Bienestar), que remontan
+        // este componente desde cero cada vez.
+        await Promise.all([cargarHistorial(), cargarEnProgreso()]);
         setCargando(false);
         // Verifica si la lectura ya se puede mostrar (solo si el diagnóstico
         // se terminó en una sesión ANTERIOR, no en esta misma).
@@ -103,6 +111,10 @@ export default function Examen() {
         fetch('/api/bienestar/estado')
           .then((r) => r.json())
           .then((d) => setBienestarDisponibleAhora(!!d.disponible))
+          .catch(() => {});
+        fetch('/api/vocacional/estado')
+          .then((r) => r.json())
+          .then((d) => setVocacionalDisponibleAhora(!!d.disponible))
           .catch(() => {});
       })
       .catch(() => router.push('/login'));
@@ -1015,6 +1027,14 @@ export default function Examen() {
                   style={{ display: 'inline-block', padding: '10px 22px', background: '#4a90d9', color: '#fff', borderRadius: 8, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}
                 >
                   📖 Continuar con la lectura
+                </a>
+              )}
+              {vocacionalDisponibleAhora && (
+                <a
+                  href="/vocacional"
+                  style={{ display: 'inline-block', padding: '10px 22px', background: '#4a90d9', color: '#fff', borderRadius: 8, fontSize: 14, fontWeight: 600, textDecoration: 'none' }}
+                >
+                  🎯 Continuar con Vocacional
                 </a>
               )}
               {bienestarDisponibleAhora && (

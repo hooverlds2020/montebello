@@ -6,12 +6,14 @@ const { estaAutenticado } = require('../../../lib/auth');
 // (CLAVE_PSICOLOGIA en variables de entorno) — un admin operativo normal
 // que no tenga esa clave no puede ver este resultado aunque tenga acceso al
 // panel. Cada consulta exitosa queda registrada en accesos_psicologia.
+//
+// El borrado (DELETE) usa el mismo doble candado: requiere sesión de admin
+// Y la clave de psicología (enviada en el body, no en query, porque DELETE
+// normalmente no debería llevar datos sensibles en la URL/logs).
 export default async function handler(req, res) {
   if (!estaAutenticado(req)) {
     return res.status(401).json({ error: 'No autorizado' });
   }
-
-  const { alumnoId, clave } = req.query;
 
   // La clave vive en la BD (editable desde el panel); si nunca se configuró
   // ahí, se usa la de la variable de entorno como respaldo.
@@ -21,6 +23,28 @@ export default async function handler(req, res) {
   if (!claveEfectiva) {
     return res.status(500).json({ error: 'La clave de psicología no está configurada todavía. Configúrala desde el panel.' });
   }
+
+  if (req.method === 'DELETE') {
+    const { alumnoId, clave } = req.body || {};
+
+    if (clave !== claveEfectiva) {
+      return res.status(403).json({ error: 'Clave incorrecta' });
+    }
+    if (!alumnoId) {
+      return res.status(400).json({ error: 'Falta alumnoId' });
+    }
+
+    const { rowCount } = await pool.query('DELETE FROM tmms_respuestas WHERE alumno_id = $1', [alumnoId]);
+    if (rowCount === 0) {
+      return res.status(404).json({ error: 'Este alumno no tenía resultado de Bienestar que borrar.' });
+    }
+
+    return res.status(200).json({ ok: true });
+  }
+
+  // --- GET: comportamiento original, sin cambios ---
+  const { alumnoId, clave } = req.query;
+
   if (clave !== claveEfectiva) {
     return res.status(403).json({ error: 'Clave incorrecta' });
   }
