@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import PantallaCarga from '../../components/PantallaCarga';
 import PanelBienestar from '../../components/PanelBienestar';
 import PanelUsuarios from '../../components/PanelUsuarios';
+import { btnStyle } from '../../components/estilos';
 import BotonSubirImagen from '../../components/BotonSubirImagen';
 import EditorOpcion from '../../components/EditorOpcion';
 import EditorPreguntasBienestar from '../../components/EditorPreguntasBienestar';
@@ -529,27 +530,6 @@ export default function AdminPage() {
   async function cerrarSesionAdmin() {
     await fetch('/api/admin/logout', { method: 'POST' });
     router.push('/admin/login');
-  }
-
-  // Paleta consistente de botones, para no depender del estilo por defecto del navegador
-  function btnStyle(variant = 'secundario', extra = {}) {
-    const base = {
-      border: 'none',
-      borderRadius: 6,
-      padding: '8px 14px',
-      fontSize: 14,
-      fontWeight: 500,
-      cursor: 'pointer',
-      transition: 'background 0.15s ease',
-    };
-    const variantes = {
-      primario: { background: '#4a90d9', color: '#fff' },
-      secundario: { background: '#eef1f5', color: '#333' },
-      peligro: { background: '#fdeceb', color: '#c0392b' },
-      exito: { background: '#e8f5e9', color: '#2e7d32' },
-      activo: { background: '#4a90d9', color: '#fff' },
-    };
-    return { ...base, ...variantes[variant], ...extra };
   }
 
   const [guardandoRapido, setGuardandoRapido] = useState(false);
