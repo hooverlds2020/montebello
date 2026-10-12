@@ -6,6 +6,8 @@ import PantallaCarga from '../../components/PantallaCarga';
 import PanelBienestar from '../../components/PanelBienestar';
 import PanelUsuarios from '../../components/PanelUsuarios';
 import { btnStyle } from '../../components/estilos';
+import useConfigExamen from '../../lib/useConfigExamen';
+import PanelConfigExamen from '../../components/PanelConfigExamen';
 import BotonSubirImagen from '../../components/BotonSubirImagen';
 import EditorOpcion from '../../components/EditorOpcion';
 import EditorPreguntasBienestar from '../../components/EditorPreguntasBienestar';
@@ -175,95 +177,8 @@ export default function AdminPage() {
   const [cargandoAlumnos, setCargandoAlumnos] = useState(false);
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
 
-  const [umbralAprobacion, setUmbralAprobacion] = useState(60);
-  const [editandoUmbral, setEditandoUmbral] = useState(false);
-  const [umbralInput, setUmbralInput] = useState(60);
-  const [tiempoLimiteMinutos, setTiempoLimiteMinutos] = useState(120);
-  const [editandoTiempo, setEditandoTiempo] = useState(false);
-  const [tiempoInput, setTiempoInput] = useState(120);
-  const [intentosPermitidos, setIntentosPermitidos] = useState(0);
-  const [editandoIntentos, setEditandoIntentos] = useState(false);
-  const [intentosInput, setIntentosInput] = useState(0);
-  const [instrucciones, setInstrucciones] = useState('');
-  const [editandoInstrucciones, setEditandoInstrucciones] = useState(false);
-  const [instruccionesInput, setInstruccionesInput] = useState('');
-
-  async function cargarUmbral() {
-    const res = await fetch('/api/admin/configuracion');
-    const data = await res.json();
-    setUmbralAprobacion(data.umbral_aprobacion);
-    setUmbralInput(data.umbral_aprobacion);
-    setTiempoLimiteMinutos(data.tiempo_limite_minutos);
-    setTiempoInput(data.tiempo_limite_minutos);
-    setIntentosPermitidos(data.intentos_permitidos ?? 0);
-    setIntentosInput(data.intentos_permitidos ?? 0);
-    setInstrucciones(data.instrucciones || '');
-    setInstruccionesInput(data.instrucciones || '');
-  }
-
-  async function guardarUmbral() {
-    const res = await fetch('/api/admin/configuracion', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ umbralAprobacion: umbralInput }),
-    });
-    if (!res.ok) {
-      const data = await res.json();
-      mostrarToast(data.error, 'error');
-      return;
-    }
-    setUmbralAprobacion(umbralInput);
-    setEditandoUmbral(false);
-    mostrarToast('Umbral de aprobación actualizado', 'exito');
-  }
-
-  async function guardarTiempo() {
-    const res = await fetch('/api/admin/configuracion', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tiempoLimiteMinutos: tiempoInput }),
-    });
-    if (!res.ok) {
-      const data = await res.json();
-      mostrarToast(data.error, 'error');
-      return;
-    }
-    setTiempoLimiteMinutos(tiempoInput);
-    setEditandoTiempo(false);
-    mostrarToast('Tiempo del examen actualizado (aplica a exámenes nuevos)', 'exito');
-  }
-
-  async function guardarIntentos() {
-    const res = await fetch('/api/admin/configuracion', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ intentosPermitidos: intentosInput }),
-    });
-    if (!res.ok) {
-      const data = await res.json();
-      mostrarToast(data.error, 'error');
-      return;
-    }
-    setIntentosPermitidos(intentosInput);
-    setEditandoIntentos(false);
-    mostrarToast('Límite de intentos actualizado', 'exito');
-  }
-
-  async function guardarInstrucciones() {
-    const res = await fetch('/api/admin/configuracion', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ instrucciones: instruccionesInput }),
-    });
-    if (!res.ok) {
-      const data = await res.json();
-      mostrarToast(data.error, 'error');
-      return;
-    }
-    setInstrucciones(instruccionesInput);
-    setEditandoInstrucciones(false);
-    mostrarToast('Instrucciones del examen actualizadas', 'exito');
-  }
+  const config = useConfigExamen({ mostrarToast });
+  const { umbralAprobacion, cargarUmbral } = config;
 
   async function cargarResumenAlumnos() {
     setCargandoAlumnos(true);
@@ -3120,89 +3035,7 @@ export default function AdminPage() {
             </div>
           )}
 
-          {!detalleAlumno && (() => {
-            const tarjetasConfig = [
-              { etiqueta: 'Umbral aprobación', valor: `${umbralAprobacion}%`, onEditar: () => setEditandoUmbral(true) },
-              { etiqueta: 'Tiempo límite', valor: `${tiempoLimiteMinutos} min`, onEditar: () => setEditandoTiempo(true) },
-              { etiqueta: 'Intentos', valor: intentosPermitidos === 0 ? 'Ilimitados' : String(intentosPermitidos), onEditar: () => setEditandoIntentos(true) },
-              { etiqueta: 'Instrucciones', valor: instrucciones ? 'Configuradas ✓' : 'Sin configurar', chico: !instrucciones, onEditar: () => setEditandoInstrucciones(true) },
-            ];
-            return (
-              <>
-                <div className="alumnos-config-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 28 }}>
-                  {tarjetasConfig.map((t) => (
-                    <div key={t.etiqueta} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ minWidth: 0 }}>
-                        <p style={{ margin: 0, fontSize: 11, fontWeight: 'bold', color: '#9aa1ac', textTransform: 'uppercase', letterSpacing: 0.4 }}>{t.etiqueta}</p>
-                        <p style={{ margin: '6px 0 0 0', fontSize: t.chico ? 13 : 18, fontWeight: 'bold', color: t.chico ? '#aaa' : '#222', fontStyle: t.chico ? 'italic' : 'normal' }}>{t.valor}</p>
-                      </div>
-                      <button
-                        onClick={t.onEditar}
-                        title="Editar"
-                        style={{ width: 32, height: 32, borderRadius: '50%', border: '1px solid #e5e7eb', background: '#fafbfc', cursor: 'pointer', fontSize: 13, flexShrink: 0 }}
-                      >
-                        ✏️
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                {(editandoUmbral || editandoTiempo || editandoIntentos || editandoInstrucciones) && (
-                  <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: 20, marginBottom: 28 }}>
-                    {editandoUmbral && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 13, color: '#666' }}>Umbral de aprobación (verde/rojo en toda la app):</span>
-                        <input
-                          type="number" min="0" max="100" value={umbralInput}
-                          onChange={(e) => setUmbralInput(parseInt(e.target.value, 10) || 0)}
-                          style={{ width: 60, padding: 4 }}
-                        />
-                        <button onClick={guardarUmbral} style={btnStyle('primario', { padding: '4px 10px', fontSize: 12 })}>Guardar</button>
-                        <button onClick={() => setEditandoUmbral(false)} style={btnStyle('secundario', { padding: '4px 10px', fontSize: 12 })}>Cancelar</button>
-                      </div>
-                    )}
-                    {editandoTiempo && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 13, color: '#666' }}>Tiempo límite del examen (para exámenes nuevos):</span>
-                        <input
-                          type="number" min="1" max="600" value={tiempoInput}
-                          onChange={(e) => setTiempoInput(parseInt(e.target.value, 10) || 1)}
-                          style={{ width: 70, padding: 4 }}
-                        />
-                        <span style={{ fontSize: 13 }}>minutos</span>
-                        <button onClick={guardarTiempo} style={btnStyle('primario', { padding: '4px 10px', fontSize: 12 })}>Guardar</button>
-                        <button onClick={() => setEditandoTiempo(false)} style={btnStyle('secundario', { padding: '4px 10px', fontSize: 12 })}>Cancelar</button>
-                      </div>
-                    )}
-                    {editandoIntentos && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 13, color: '#666' }}>Intentos permitidos por alumno (0 = ilimitados):</span>
-                        <input
-                          type="number" min="0" max="20" value={intentosInput}
-                          onChange={(e) => setIntentosInput(parseInt(e.target.value, 10) || 0)}
-                          style={{ width: 60, padding: 4 }}
-                        />
-                        <button onClick={guardarIntentos} style={btnStyle('primario', { padding: '4px 10px', fontSize: 12 })}>Guardar</button>
-                        <button onClick={() => setEditandoIntentos(false)} style={btnStyle('secundario', { padding: '4px 10px', fontSize: 12 })}>Cancelar</button>
-                      </div>
-                    )}
-                    {editandoInstrucciones && (
-                      <div>
-                        <span style={{ fontSize: 13, color: '#666', display: 'block', marginBottom: 8 }}>
-                          Instrucciones del examen (se le muestran al alumno antes de empezar, separadas de las lecturas):
-                        </span>
-                        <div style={{ background: '#fff', marginBottom: 8 }}>
-                          <ReactQuill theme="snow" value={instruccionesInput} onChange={setInstruccionesInput} placeholder="Ej. Reglas del examen, tiempo disponible, qué hacer si se corta la luz, etc." />
-                        </div>
-                        <button onClick={guardarInstrucciones} style={btnStyle('primario', { marginRight: 8 })}>Guardar</button>
-                        <button onClick={() => { setInstruccionesInput(instrucciones); setEditandoInstrucciones(false); }} style={btnStyle('secundario')}>Cancelar</button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            );
-          })()}
+          {!detalleAlumno && <PanelConfigExamen config={config} />}
 
 
           {cargandoAlumnos && <p style={{ color: '#888' }}>Cargando...</p>}
