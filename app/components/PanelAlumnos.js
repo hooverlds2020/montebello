@@ -2,6 +2,8 @@ import BoletaOficial from './BoletaOficial';
 import Link from 'next/link';
 import PanelConfigExamen from './PanelConfigExamen';
 import { btnStyle } from './estilos';
+import { useState } from 'react';
+import ResultadosExtraAlumno from './ResultadosExtraAlumno';
 
 // Seccion Alumnos del panel de administracion. El estado vive en useAlumnos
 // (recibido en `alumnos`) y la configuracion del examen en `config`.
@@ -39,6 +41,10 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
     verDetalleAlumno,
   } = alumnos;
   const { umbralAprobacion } = config;
+  // Pestanas extra (Lectura de velocidad / Vocacional): estado propio de este componente,
+  // para no tocar mostrandoFicha, que el padre guarda y restaura al recargar.
+  const [extra, setExtra] = useState({ id: null, tab: null });
+  const pestanaExtra = detalleAlumno && extra.id === detalleAlumno.alumno.id ? extra.tab : null;
   return (
     <div style={{ background: '#f8fafc', minHeight: '100%' }}>
     <div style={{ maxWidth: 1150, margin: '0 auto', padding: 24 }}>
@@ -196,32 +202,51 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
           {/* Pestañas: Desempeño (resultados de examen) vs Ficha de Ingreso (entrevista) */}
           <div className="ocultar-al-imprimir" style={{ display: 'inline-flex', gap: 2, background: '#f0f2f5', padding: 4, borderRadius: 12, marginBottom: 24 }}>
             <button
-              onClick={() => setMostrandoFicha(false)}
+              onClick={() => { setMostrandoFicha(false); setExtra({ id: null, tab: null }); }}
               style={{
                 height: 36, padding: '0 20px', border: 'none', cursor: 'pointer', borderRadius: 9,
-                fontSize: 14, fontWeight: !mostrandoFicha ? 'bold' : 500,
-                color: !mostrandoFicha ? '#111' : '#666',
-                background: !mostrandoFicha ? '#fff' : 'transparent',
-                boxShadow: !mostrandoFicha ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+                fontSize: 14, fontWeight: !mostrandoFicha && !pestanaExtra ? 'bold' : 500,
+                color: !mostrandoFicha && !pestanaExtra ? '#111' : '#666',
+                background: !mostrandoFicha && !pestanaExtra ? '#fff' : 'transparent',
+                boxShadow: !mostrandoFicha && !pestanaExtra ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
               }}
             >
               📊 Desempeño
             </button>
             <button
-              onClick={() => setMostrandoFicha(true)}
+              onClick={() => { setMostrandoFicha(true); setExtra({ id: null, tab: null }); }}
               style={{
                 height: 36, padding: '0 20px', border: 'none', cursor: 'pointer', borderRadius: 9,
-                fontSize: 14, fontWeight: mostrandoFicha ? 'bold' : 500,
-                color: mostrandoFicha ? '#111' : '#666',
-                background: mostrandoFicha ? '#fff' : 'transparent',
-                boxShadow: mostrandoFicha ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+                fontSize: 14, fontWeight: mostrandoFicha && !pestanaExtra ? 'bold' : 500,
+                color: mostrandoFicha && !pestanaExtra ? '#111' : '#666',
+                background: mostrandoFicha && !pestanaExtra ? '#fff' : 'transparent',
+                boxShadow: mostrandoFicha && !pestanaExtra ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
               }}
             >
               📋 Ficha de Ingreso
             </button>
+            {[['lectura', '⏱️ Lectura de velocidad'], ['vocacional', '🧭 Vocacional']].map(([clave, rotulo]) => (
+              <button
+                key={clave}
+                onClick={() => { setMostrandoFicha(false); setExtra({ id: detalleAlumno.alumno.id, tab: clave }); }}
+                style={{
+                  height: 36, padding: '0 20px', border: 'none', cursor: 'pointer', borderRadius: 9,
+                  fontSize: 14, fontWeight: pestanaExtra === clave ? 'bold' : 500,
+                  color: pestanaExtra === clave ? '#111' : '#666',
+                  background: pestanaExtra === clave ? '#fff' : 'transparent',
+                  boxShadow: pestanaExtra === clave ? '0 1px 3px rgba(0,0,0,0.15)' : 'none',
+                }}
+              >
+                {rotulo}
+              </button>
+            ))}
           </div>
 
-          {!mostrandoFicha && (
+          {pestanaExtra && (
+            <ResultadosExtraAlumno tab={pestanaExtra} lectura={detalleAlumno.lectura} vocacional={detalleAlumno.vocacional} />
+          )}
+
+          {!mostrandoFicha && !pestanaExtra && (
             <>
               {detalleAlumno.historial.length === 0 && (
                 <p style={{ color: '#888' }}>Este alumno aún no ha finalizado ningún examen.</p>
@@ -329,7 +354,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
             </>
           )}
 
-          {mostrandoFicha && (
+          {mostrandoFicha && !pestanaExtra && (
             <div className="ficha-registro" style={{ background: '#fff', border: '1px solid #dde3ea', borderRadius: 10, padding: 28, maxWidth: 820 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '3px solid #0d3b66', paddingBottom: 14, marginBottom: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

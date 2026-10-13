@@ -176,5 +176,19 @@ export default async function handler(req, res) {
       }
     : null;
 
-  return res.status(200).json({ alumno, historial, lectura });
+  // Resultado vocacional (si ya lo presento): solo lectura para el personal.
+  const { rows: vocRows } = await pool.query(
+    `SELECT puntaje_area_i, puntaje_area_ii, puntaje_area_iii, puntaje_area_iv, puntaje_area_v, creado_en
+     FROM vocacional_respuestas WHERE alumno_id = $1`,
+    [id]
+  );
+  const v = vocRows[0];
+  const vocacional = v
+    ? {
+        puntajes: { I: v.puntaje_area_i, II: v.puntaje_area_ii, III: v.puntaje_area_iii, IV: v.puntaje_area_iv, V: v.puntaje_area_v },
+        fecha: v.creado_en,
+      }
+    : null;
+
+  return res.status(200).json({ alumno, historial, lectura, vocacional });
 }
