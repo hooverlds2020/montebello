@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { INSTITUCION_POR_DEFECTO, limpiarCacheInstitucion } from './useInstitucion';
 
 // Estado y operaciones de la configuracion general del examen (umbral, tiempo,
 // intentos e instrucciones). Extraido de admin/index.js sin cambios de logica.
@@ -15,6 +16,7 @@ export default function useConfigExamen({ mostrarToast }) {
   const [instrucciones, setInstrucciones] = useState('');
   const [editandoInstrucciones, setEditandoInstrucciones] = useState(false);
   const [instruccionesInput, setInstruccionesInput] = useState('');
+  const [datosInstitucion, setDatosInstitucion] = useState(INSTITUCION_POR_DEFECTO);
 
   async function cargarUmbral() {
     const res = await fetch('/api/admin/configuracion');
@@ -27,6 +29,12 @@ export default function useConfigExamen({ mostrarToast }) {
     setIntentosInput(data.intentos_permitidos ?? 0);
     setInstrucciones(data.instrucciones || '');
     setInstruccionesInput(data.instrucciones || '');
+    setDatosInstitucion({
+      nombreInstitucion: data.nombre_institucion || INSTITUCION_POR_DEFECTO.nombreInstitucion,
+      razonSocial: data.razon_social || INSTITUCION_POR_DEFECTO.razonSocial,
+      directoraNombre: data.directora_nombre || INSTITUCION_POR_DEFECTO.directoraNombre,
+      directoraCargo: data.directora_cargo || INSTITUCION_POR_DEFECTO.directoraCargo,
+    });
   }
 
   async function guardarUmbral() {
@@ -93,8 +101,36 @@ export default function useConfigExamen({ mostrarToast }) {
     mostrarToast('Instrucciones del examen actualizadas', 'exito');
   }
 
+  async function guardarDatosInstitucion(datos) {
+    const res = await fetch('/api/admin/configuracion', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombreInstitucion: datos.nombreInstitucion,
+        razonSocial: datos.razonSocial,
+        directoraNombre: datos.directoraNombre,
+        directoraCargo: datos.directoraCargo,
+      }),
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      mostrarToast(data.error, 'error');
+      return;
+    }
+    setDatosInstitucion({
+      nombreInstitucion: datos.nombreInstitucion.trim(),
+      razonSocial: datos.razonSocial.trim(),
+      directoraNombre: datos.directoraNombre.trim(),
+      directoraCargo: datos.directoraCargo.trim(),
+    });
+    limpiarCacheInstitucion();
+    mostrarToast('Datos de la institución actualizados', 'exito');
+  }
+
   return {
     cargarUmbral,
+    datosInstitucion,
+    guardarDatosInstitucion,
     editandoInstrucciones,
     editandoIntentos,
     editandoTiempo,

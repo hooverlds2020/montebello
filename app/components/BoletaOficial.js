@@ -13,6 +13,8 @@
 //   umbral: número de aprobación (default 60)
 //   alerta: texto opcional, ej. "Salió de pantalla 2 veces"
 
+import useInstitucion from '../lib/useInstitucion';
+
 const PALETA_MATERIAS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
 const PALETA_GRUPOS = ['#0f2a44', '#1976d2', '#0d9488', '#b45309', '#7c3aed', '#be185d'];
 
@@ -59,6 +61,7 @@ function construirGradienteDona(porCategoria, total, paleta) {
 }
 
 export default function BoletaOficial({ alumno, folio, fecha, porCategoria, total, correctas, porcentaje, umbral = 60, alerta, compacto = false }) {
+  const institucion = useInstitucion();
   // Cálculo a prueba de datos incompletos: si `total`/`correctas` llegan
   // undefined (ej. un examen con un registro raro o incompleto), en vez de
   // arrastrar el undefined hasta el JSX y terminar en "NaN" o casillas
@@ -294,7 +297,7 @@ export default function BoletaOficial({ alumno, folio, fecha, porCategoria, tota
       {!compacto && (
       <div style={{ borderTop: '1px solid #ddd', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
         <div style={{ fontSize: 9, lineHeight: 1.5, color: '#777', maxWidth: '62%' }}>
-          <p style={{ margin: 0, fontWeight: 'bold', color: '#444' }}>Instituto Educativo Montebello A.C.</p>
+          <p style={{ margin: 0, fontWeight: 'bold', color: '#444' }}>{institucion.razonSocial}</p>
           <p style={{ margin: 0 }}>6a. Av. Ote. Sur 31 B, Barrio Pilita Seca</p>
           <p style={{ margin: 0 }}>963 159 75 28 · 963 59 37 094 · www.institutomontebello.mx</p>
           <p style={{ margin: '6px 0 0 0', fontSize: 8 }}>Folio #{folio} · Generado el {new Date().toLocaleString('es-MX')} · Documento verificable</p>

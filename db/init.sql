@@ -123,3 +123,11 @@ CREATE TABLE examen_reactivos (
 CREATE INDEX idx_reactivos_categoria ON reactivos(categoria_id);
 CREATE INDEX idx_opciones_reactivo ON opciones(reactivo_id);
 CREATE INDEX idx_examen_reactivos_examen ON examen_reactivos(examen_id);
+
+-- Fase 10: datos de la institucion administrables desde el panel.
+-- Aditivo y seguro: las columnas nuevas traen el texto que hoy esta fijo en el codigo.
+ALTER TABLE configuracion
+  ADD COLUMN IF NOT EXISTS nombre_institucion TEXT NOT NULL DEFAULT 'Instituto Educativo Montebello',
+  ADD COLUMN IF NOT EXISTS razon_social TEXT NOT NULL DEFAULT 'Instituto Montebello A.C.',
+  ADD COLUMN IF NOT EXISTS directora_nombre TEXT NOT NULL DEFAULT 'Rosario Culebro Alfaro',
+  ADD COLUMN IF NOT EXISTS directora_cargo TEXT NOT NULL DEFAULT 'Directora del Instituto Montebello';

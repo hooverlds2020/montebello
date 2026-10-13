@@ -4,6 +4,8 @@ import PanelConfigExamen from './PanelConfigExamen';
 import { btnStyle } from './estilos';
 import { useEffect, useState } from 'react';
 import ResultadosExtraAlumno from './ResultadosExtraAlumno';
+import PanelDatosInstitucion from './PanelDatosInstitucion';
+import { INSTITUCION_POR_DEFECTO } from '../lib/useInstitucion';
 
 // Pestanas Lectura/Vocacional: este componente guarda su propia pestana en localStorage
 // (llave aparte) para que F5 la recuerde, sin tocar la logica de posicion del padre.
@@ -54,6 +56,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
     verDetalleAlumno,
   } = alumnos;
   const { umbralAprobacion } = config;
+  const inst = config.datosInstitucion || INSTITUCION_POR_DEFECTO;
   // Pestanas extra (Lectura de velocidad / Vocacional): estado propio de este componente,
   // para no tocar mostrandoFicha, que el padre guarda y restaura al recargar.
   const [extra, setExtra] = useState(leerPestanaExtraGuardada);
@@ -137,6 +140,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
       )}
 
       {!detalleAlumno && <PanelConfigExamen config={config} />}
+      {!detalleAlumno && <PanelDatosInstitucion config={config} />}
 
 
       {cargandoAlumnos && <p style={{ color: '#888' }}>Cargando...</p>}
@@ -154,7 +158,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/img/logo-montebello-icono.webp" alt="" style={{ width: 42, height: 'auto' }} />
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: '#0d3b66' }}>Instituto Educativo Montebello</div>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: '#0d3b66' }}>{inst.nombreInstitucion}</div>
                     <div style={{ fontSize: 10, color: '#888', fontStyle: 'italic' }}>Transformando la educación hacia la sociedad del conocimiento</div>
                   </div>
                 </div>
@@ -575,7 +579,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', fontSize: 12, color: '#666', fontStyle: 'italic', marginBottom: 20 }}>
-                Rosario Culebro Alfaro — Directora del Instituto Montebello
+                {inst.directoraNombre} — {inst.directoraCargo}
               </div>
 
               {/* Pie de contacto del instituto: igual al de la ficha oficial en papel, solo visible al imprimir */}
@@ -590,7 +594,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                   <span>📱 963 159 75 28</span>
                   <span>📞 963 59 37 094</span>
                   <span>📍 6a. Av. Ote. Sur 31 B, Barrio Pilita Seca</span>
-                  <span>👍 Instituto Montebello A.C.</span>
+                  <span>👍 {inst.razonSocial}</span>
                   <span>🌐 www.institutomontebello.mx</span>
                 </div>
               </div>

@@ -8,10 +8,14 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const { rows } = await pool.query(
-      'SELECT id, umbral_aprobacion, tiempo_limite_minutos, intentos_permitidos, instrucciones FROM configuracion ORDER BY id LIMIT 1'
+      'SELECT id, umbral_aprobacion, tiempo_limite_minutos, intentos_permitidos, instrucciones, nombre_institucion, razon_social, directora_nombre, directora_cargo FROM configuracion ORDER BY id LIMIT 1'
     );
     return res.status(200).json(
-      rows[0] || { umbral_aprobacion: 60, tiempo_limite_minutos: 120, intentos_permitidos: 0, instrucciones: null }
+      rows[0] || {
+        umbral_aprobacion: 60, tiempo_limite_minutos: 120, intentos_permitidos: 0, instrucciones: null,
+        nombre_institucion: 'Instituto Educativo Montebello', razon_social: 'Instituto Montebello A.C.',
+        directora_nombre: 'Rosario Culebro Alfaro', directora_cargo: 'Directora del Instituto Montebello',
+      }
     );
   }
 
@@ -56,6 +60,30 @@ export default async function handler(req, res) {
     if (instrucciones !== undefined) {
       const id = await asegurarFila();
       await pool.query('UPDATE configuracion SET instrucciones = $1 WHERE id = $2', [instrucciones || null, id]);
+    }
+
+    // Datos de la institucion (nombre, razon social, directora). Todo o nada:
+    // se valida primero y se guarda en una sola consulta.
+    const { nombreInstitucion, razonSocial, directoraNombre, directoraCargo } = req.body;
+    const datosInstitucion = [
+      ['nombre_institucion', nombreInstitucion, 'El nombre de la institución'],
+      ['razon_social', razonSocial, 'La razón social'],
+      ['directora_nombre', directoraNombre, 'El nombre de la directora'],
+      ['directora_cargo', directoraCargo, 'El cargo de la directora'],
+    ].filter(([, valor]) => valor !== undefined);
+    if (datosInstitucion.length > 0) {
+      for (const [, valor, etiqueta] of datosInstitucion) {
+        const limpio = typeof valor === 'string' ? valor.trim() : '';
+        if (limpio.length < 1 || limpio.length > 120) {
+          return res.status(400).json({ error: `${etiqueta} debe tener entre 1 y 120 caracteres` });
+        }
+      }
+      const id = await asegurarFila();
+      const asignaciones = datosInstitucion.map(([columna], i) => `${columna} = $${i + 1}`).join(', ');
+      await pool.query(
+        `UPDATE configuracion SET ${asignaciones} WHERE id = $${datosInstitucion.length + 1}`,
+        [...datosInstitucion.map(([, valor]) => valor.trim()), id]
+      );
     }
 
     return res.status(200).json({ ok: true });
