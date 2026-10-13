@@ -2,8 +2,21 @@ import BoletaOficial from './BoletaOficial';
 import Link from 'next/link';
 import PanelConfigExamen from './PanelConfigExamen';
 import { btnStyle } from './estilos';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ResultadosExtraAlumno from './ResultadosExtraAlumno';
+
+// Pestanas Lectura/Vocacional: este componente guarda su propia pestana en localStorage
+// (llave aparte) para que F5 la recuerde, sin tocar la logica de posicion del padre.
+const LS_KEY_PESTANA_EXTRA = 'montebello_pestana_extra';
+function leerPestanaExtraGuardada() {
+  try {
+    const g = JSON.parse(window.localStorage.getItem(LS_KEY_PESTANA_EXTRA) || 'null');
+    if (g && g.id != null && (g.tab === 'lectura' || g.tab === 'vocacional')) return { id: g.id, tab: g.tab };
+  } catch (e) {
+    // localStorage inaccesible o dañado: empezamos en Desempeno, sin problema
+  }
+  return { id: null, tab: null };
+}
 
 // Seccion Alumnos del panel de administracion. El estado vive en useAlumnos
 // (recibido en `alumnos`) y la configuracion del examen en `config`.
@@ -43,7 +56,15 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
   const { umbralAprobacion } = config;
   // Pestanas extra (Lectura de velocidad / Vocacional): estado propio de este componente,
   // para no tocar mostrandoFicha, que el padre guarda y restaura al recargar.
-  const [extra, setExtra] = useState({ id: null, tab: null });
+  const [extra, setExtra] = useState(leerPestanaExtraGuardada);
+  useEffect(() => {
+    try {
+      if (extra.tab) window.localStorage.setItem(LS_KEY_PESTANA_EXTRA, JSON.stringify(extra));
+      else window.localStorage.removeItem(LS_KEY_PESTANA_EXTRA);
+    } catch (e) {
+      // si el navegador bloquea localStorage, simplemente no se recuerda la pestana
+    }
+  }, [extra]);
   const pestanaExtra = detalleAlumno && extra.id === detalleAlumno.alumno.id ? extra.tab : null;
   return (
     <div style={{ background: '#f8fafc', minHeight: '100%' }}>
@@ -72,7 +93,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
             {detalleAlumno.alumno.nombre}
           </h1>
           <div className="ocultar-al-imprimir" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button onClick={() => { setAlumnoSeleccionadoId(null); setDetalleAlumno(null); }} style={btnStyle('secundario', { borderRadius: 12 })}>
+            <button onClick={() => { setAlumnoSeleccionadoId(null); setDetalleAlumno(null); setExtra({ id: null, tab: null }); }} style={btnStyle('secundario', { borderRadius: 12 })}>
               ← Volver a la lista
             </button>
             <button onClick={() => window.print()} style={btnStyle('primario', { borderRadius: 12, boxShadow: '0 1px 3px rgba(74,144,217,0.3)' })}>
