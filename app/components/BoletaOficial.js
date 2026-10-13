@@ -298,8 +298,8 @@ export default function BoletaOficial({ alumno, folio, fecha, porCategoria, tota
       <div style={{ borderTop: '1px solid #ddd', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 }}>
         <div style={{ fontSize: 9, lineHeight: 1.5, color: '#777', maxWidth: '62%' }}>
           <p style={{ margin: 0, fontWeight: 'bold', color: '#444' }}>{institucion.razonSocial}</p>
-          <p style={{ margin: 0 }}>6a. Av. Ote. Sur 31 B, Barrio Pilita Seca</p>
-          <p style={{ margin: 0 }}>963 159 75 28 · 963 59 37 094 · www.institutomontebello.mx</p>
+          <p style={{ margin: 0 }}>{institucion.direccion}</p>
+          <p style={{ margin: 0 }}>{[institucion.telefono1, institucion.telefono2, institucion.sitioWeb].filter(Boolean).join(' · ')}</p>
           <p style={{ margin: '6px 0 0 0', fontSize: 8 }}>Folio #{folio} · Generado el {new Date().toLocaleString('es-MX')} · Documento verificable</p>
         </div>
         <div style={{ textAlign: 'center', flexShrink: 0 }}>

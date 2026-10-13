@@ -8,13 +8,15 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const { rows } = await pool.query(
-      'SELECT id, umbral_aprobacion, tiempo_limite_minutos, intentos_permitidos, instrucciones, nombre_institucion, razon_social, directora_nombre, directora_cargo FROM configuracion ORDER BY id LIMIT 1'
+      'SELECT id, umbral_aprobacion, tiempo_limite_minutos, intentos_permitidos, instrucciones, nombre_institucion, razon_social, directora_nombre, directora_cargo, direccion, telefono_1, telefono_2, sitio_web FROM configuracion ORDER BY id LIMIT 1'
     );
     return res.status(200).json(
       rows[0] || {
         umbral_aprobacion: 60, tiempo_limite_minutos: 120, intentos_permitidos: 0, instrucciones: null,
         nombre_institucion: 'Instituto Educativo Montebello', razon_social: 'Instituto Montebello A.C.',
         directora_nombre: 'Rosario Culebro Alfaro', directora_cargo: 'Directora del Instituto Montebello',
+        direccion: '6a. Av. Ote. Sur 31 B, Barrio Pilita Seca', telefono_1: '963 159 75 28', telefono_2: '963 593 70 94',
+        sitio_web: 'www.institutoeducativomontebello.com',
       }
     );
   }
@@ -83,6 +85,29 @@ export default async function handler(req, res) {
       await pool.query(
         `UPDATE configuracion SET ${asignaciones} WHERE id = $${datosInstitucion.length + 1}`,
         [...datosInstitucion.map(([, valor]) => valor.trim()), id]
+      );
+    }
+
+    // Direccion y contacto. El segundo telefono y el sitio web pueden quedar vacios.
+    const { direccion, telefono1, telefono2, sitioWeb } = req.body;
+    const datosContacto = [
+      ['direccion', direccion, 'La dirección', 1, 200],
+      ['telefono_1', telefono1, 'El teléfono 1', 1, 40],
+      ['telefono_2', telefono2, 'El teléfono 2', 0, 40],
+      ['sitio_web', sitioWeb, 'El sitio web', 0, 120],
+    ].filter(([, valor]) => valor !== undefined);
+    if (datosContacto.length > 0) {
+      for (const [, valor, etiqueta, minimo, maximo] of datosContacto) {
+        const limpio = typeof valor === 'string' ? valor.trim() : null;
+        if (limpio === null || limpio.length < minimo || limpio.length > maximo) {
+          return res.status(400).json({ error: `${etiqueta} debe tener entre ${minimo} y ${maximo} caracteres` });
+        }
+      }
+      const id = await asegurarFila();
+      const asignaciones = datosContacto.map(([columna], i) => `${columna} = $${i + 1}`).join(', ');
+      await pool.query(
+        `UPDATE configuracion SET ${asignaciones} WHERE id = $${datosContacto.length + 1}`,
+        [...datosContacto.map(([, valor]) => valor.trim()), id]
       );
     }
 

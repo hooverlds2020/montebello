@@ -34,6 +34,10 @@ export default function useConfigExamen({ mostrarToast }) {
       razonSocial: data.razon_social || INSTITUCION_POR_DEFECTO.razonSocial,
       directoraNombre: data.directora_nombre || INSTITUCION_POR_DEFECTO.directoraNombre,
       directoraCargo: data.directora_cargo || INSTITUCION_POR_DEFECTO.directoraCargo,
+      direccion: data.direccion || INSTITUCION_POR_DEFECTO.direccion,
+      telefono1: data.telefono_1 || INSTITUCION_POR_DEFECTO.telefono1,
+      telefono2: data.telefono_2 ?? INSTITUCION_POR_DEFECTO.telefono2,
+      sitioWeb: data.sitio_web ?? INSTITUCION_POR_DEFECTO.sitioWeb,
     });
   }
 
@@ -110,6 +114,10 @@ export default function useConfigExamen({ mostrarToast }) {
         razonSocial: datos.razonSocial,
         directoraNombre: datos.directoraNombre,
         directoraCargo: datos.directoraCargo,
+        direccion: datos.direccion,
+        telefono1: datos.telefono1,
+        telefono2: datos.telefono2 || '',
+        sitioWeb: datos.sitioWeb || '',
       }),
     });
     if (!res.ok) {
@@ -122,6 +130,10 @@ export default function useConfigExamen({ mostrarToast }) {
       razonSocial: datos.razonSocial.trim(),
       directoraNombre: datos.directoraNombre.trim(),
       directoraCargo: datos.directoraCargo.trim(),
+      direccion: datos.direccion.trim(),
+      telefono1: datos.telefono1.trim(),
+      telefono2: (datos.telefono2 || '').trim(),
+      sitioWeb: (datos.sitioWeb || '').trim(),
     });
     limpiarCacheInstitucion();
     mostrarToast('Datos de la institución actualizados', 'exito');

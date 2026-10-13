@@ -1,10 +1,8 @@
 import BoletaOficial from './BoletaOficial';
 import Link from 'next/link';
-import PanelConfigExamen from './PanelConfigExamen';
 import { btnStyle } from './estilos';
 import { useEffect, useState } from 'react';
 import ResultadosExtraAlumno from './ResultadosExtraAlumno';
-import PanelDatosInstitucion from './PanelDatosInstitucion';
 import { INSTITUCION_POR_DEFECTO } from '../lib/useInstitucion';
 
 // Pestanas Lectura/Vocacional: este componente guarda su propia pestana en localStorage
@@ -139,8 +137,6 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
         </div>
       )}
 
-      {!detalleAlumno && <PanelConfigExamen config={config} />}
-      {!detalleAlumno && <PanelDatosInstitucion config={config} />}
 
 
       {cargandoAlumnos && <p style={{ color: '#888' }}>Cargando...</p>}
@@ -591,11 +587,11 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                 }}
               >
                 <div className="ficha-footer-contacto" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, justifyContent: 'center' }}>
-                  <span>📱 963 159 75 28</span>
-                  <span>📞 963 59 37 094</span>
-                  <span>📍 6a. Av. Ote. Sur 31 B, Barrio Pilita Seca</span>
+                  <span>📱 {inst.telefono1}</span>
+                  {inst.telefono2 && <span>📞 {inst.telefono2}</span>}
+                  <span>📍 {inst.direccion}</span>
                   <span>👍 {inst.razonSocial}</span>
-                  <span>🌐 www.institutomontebello.mx</span>
+                  {inst.sitioWeb && <span>🌐 {inst.sitioWeb}</span>}
                 </div>
               </div>
 

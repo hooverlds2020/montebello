@@ -131,3 +131,11 @@ ALTER TABLE configuracion
   ADD COLUMN IF NOT EXISTS razon_social TEXT NOT NULL DEFAULT 'Instituto Montebello A.C.',
   ADD COLUMN IF NOT EXISTS directora_nombre TEXT NOT NULL DEFAULT 'Rosario Culebro Alfaro',
   ADD COLUMN IF NOT EXISTS directora_cargo TEXT NOT NULL DEFAULT 'Directora del Instituto Montebello';
+
+-- Fase 11: direccion y contacto de la institucion, administrables desde el panel.
+-- Aditivo y seguro: las columnas nuevas traen el texto que hoy esta fijo en el codigo.
+ALTER TABLE configuracion
+  ADD COLUMN IF NOT EXISTS direccion TEXT NOT NULL DEFAULT '6a. Av. Ote. Sur 31 B, Barrio Pilita Seca',
+  ADD COLUMN IF NOT EXISTS telefono_1 TEXT NOT NULL DEFAULT '963 159 75 28',
+  ADD COLUMN IF NOT EXISTS telefono_2 TEXT NOT NULL DEFAULT '963 593 70 94',
+  ADD COLUMN IF NOT EXISTS sitio_web TEXT NOT NULL DEFAULT 'www.institutoeducativomontebello.com';

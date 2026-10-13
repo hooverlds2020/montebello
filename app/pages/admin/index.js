@@ -15,6 +15,7 @@ import EditorOpcion from '../../components/EditorOpcion';
 import EditorPreguntasBienestar from '../../components/EditorPreguntasBienestar';
 import EditorPreguntasVocacional from '../../components/EditorPreguntasVocacional';
 import BoletaOficial from '../../components/BoletaOficial';
+import PanelConfiguracion from '../../components/PanelConfiguracion';
 import { renderizarExponentes } from '../../lib/formato';
 import parse from 'html-react-parser';
 const { estaAutenticado } = require('../../lib/auth');
@@ -476,6 +477,7 @@ export default function AdminPage() {
       if (!resultadosResumen) cargarResumenAlumnos();
       cargarUmbral();
     }
+    if (vistaGeneral === 'configuracion') cargarUmbral();
     if (vistaGeneral === 'asignaturas' && subVistaDiagnostico === 'lecturas' && !lecturasVelocidad) {
       cargarLecturasVelocidad();
     }
@@ -1542,6 +1544,17 @@ export default function AdminPage() {
             >
               ⚙️ Administradores
             </button>
+            <button
+              onClick={() => setVistaGeneral('configuracion')}
+              style={{
+                height: 36, padding: '0 16px', borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 14,
+                background: vistaGeneral === 'configuracion' ? '#4a90d9' : 'transparent',
+                color: vistaGeneral === 'configuracion' ? '#fff' : '#333',
+                fontWeight: vistaGeneral === 'configuracion' ? 'bold' : 'normal',
+              }}
+            >
+              🔧 Configuración
+            </button>
           </nav>
         </div>
         <button
@@ -1620,6 +1633,17 @@ export default function AdminPage() {
                 }}
               >
                 ⚙️ Usuarios
+              </button>
+              <button
+                onClick={() => { setVistaGeneral('configuracion'); setMenuMovilAbierto(false); }}
+                style={{
+                  height: 48, borderRadius: 12, border: 'none', textAlign: 'left', padding: '0 16px', fontSize: 15, cursor: 'pointer',
+                  background: vistaGeneral === 'configuracion' ? '#4a90d9' : '#f7f8fa',
+                  color: vistaGeneral === 'configuracion' ? '#fff' : '#333',
+                  fontWeight: vistaGeneral === 'configuracion' ? 'bold' : 500,
+                }}
+              >
+                🔧 Configuración
               </button>
               <div style={{ height: 1, background: '#f0f0f0', margin: '4px 0' }} />
               <button
@@ -2787,6 +2811,10 @@ export default function AdminPage() {
 
       {vistaGeneral === 'alumnos' && (
         <PanelAlumnos alumnos={alumnos} config={config} categorias={categorias} />
+      )}
+
+      {vistaGeneral === 'configuracion' && (
+        <PanelConfiguracion config={config} />
       )}
 
       {vistaGeneral === 'usuarios' && (

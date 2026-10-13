@@ -7,6 +7,10 @@ export const INSTITUCION_POR_DEFECTO = {
   razonSocial: 'Instituto Montebello A.C.',
   directoraNombre: 'Rosario Culebro Alfaro',
   directoraCargo: 'Directora del Instituto Montebello',
+  direccion: '6a. Av. Ote. Sur 31 B, Barrio Pilita Seca',
+  telefono1: '963 159 75 28',
+  telefono2: '963 593 70 94',
+  sitioWeb: 'www.institutoeducativomontebello.com',
 };
 
 let cache = null;
@@ -26,7 +30,7 @@ export default function useInstitucion() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && d.nombreInstitucion && d.razonSocial) {
-          cache = { ...INSTITUCION_POR_DEFECTO, nombreInstitucion: d.nombreInstitucion, razonSocial: d.razonSocial };
+          cache = { ...INSTITUCION_POR_DEFECTO, ...d };
           if (vivo) setDatos(cache);
         }
       })
