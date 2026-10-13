@@ -212,24 +212,37 @@ export default function BoletaOficial({ alumno, folio, fecha, porCategoria, tota
             <span style={{ fontSize: 11, color: '#999', marginTop: 3 }}>{correctasSeguras} de {totalSeguro} aciertos</span>
             <span
               style={{
-                marginTop: 5, fontSize: 9, fontWeight: 'bold', padding: '2px 8px', borderRadius: 999,
+                marginTop: 5, fontSize: 9, fontWeight: 'bold', padding: '2px 6px', borderRadius: 999, whiteSpace: 'nowrap',
                 background: aprobado ? '#f0faf3' : '#fef2f2', color: colorPrincipal,
                 border: `1px solid ${aprobado ? '#c8ecd3' : '#fecaca'}`,
               }}
             >
-              {aprobado ? 'Aprobado' : 'Requiere nivelación'} · umbral {umbral}%
+              {aprobado ? 'Aprobado' : 'Requiere nivelación'}
             </span>
           </div>
         </div>
 
         <div style={{ fontSize: 11, maxWidth: 220 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <span style={{ width: 12, height: 12, borderRadius: '50%', background: '#0d3b66', flexShrink: 0 }} />
+            <span style={{ width: 12, height: 12, borderRadius: '50%', background: (() => {
+              // Mismos colores que los segmentos de la dona (paleta por posicion de la materia,
+              // solo materias con aciertos), para que la leyenda corresponda con el anillo.
+              const cs = categorias
+                .map((c, i) => ((Number(c.correctas) || 0) > 0 ? PALETA_MATERIAS[i % PALETA_MATERIAS.length] : null))
+                .filter(Boolean);
+              const n = cs.length;
+              return n > 1
+                ? `conic-gradient(${cs.map((c, k) => `${c} ${(k * 100) / n}% ${((k + 1) * 100) / n}%`).join(', ')})`
+                : (cs[0] || '#0d3b66');
+            })(), flexShrink: 0 }} />
             Aciertos: {correctasSeguras}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ width: 12, height: 12, borderRadius: '50%', background: '#e5e7eb', border: '1px solid #ccc', flexShrink: 0 }} />
             Por mejorar: {porMejorar}
+          </div>
+          <div style={{ marginTop: 8, color: '#666' }}>
+            Umbral para aprobar: {umbral}%
           </div>
         </div>
       </div>
@@ -272,7 +285,7 @@ export default function BoletaOficial({ alumno, folio, fecha, porCategoria, tota
       </div>
 
       <p style={{ textAlign: 'center', fontSize: 9, color: '#aaa', margin: '4px 0 24px 0' }}>
-        El porcentaje total es el promedio de aciertos. No cuenta salidas de pantalla.
+        El porcentaje total son los aciertos entre el total de preguntas. No cuenta salidas de pantalla.
       </p>
       </>
       )}
