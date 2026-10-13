@@ -148,7 +148,12 @@ function Vocacional({ vocacional }) {
 }
 
 export default function ResultadosExtraAlumno({ tab, lectura, vocacional }) {
-  if (tab === 'lectura') return <LecturaVelocidad lectura={lectura} />;
-  if (tab === 'vocacional') return <Vocacional vocacional={vocacional} />;
-  return null;
+  if (tab !== 'lectura' && tab !== 'vocacional') return null;
+  // Altura minima = la de la pantalla: asi la pagina siempre es lo bastante larga para tener
+  // barra de desplazamiento y no 'brinca' de lado al cambiar entre pestanas largas y cortas.
+  return (
+    <div style={{ minHeight: '100vh' }}>
+      {tab === 'lectura' ? <LecturaVelocidad lectura={lectura} /> : <Vocacional vocacional={vocacional} />}
+    </div>
+  );
 }
