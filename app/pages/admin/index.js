@@ -924,11 +924,27 @@ export default function AdminPage() {
   }
 
   async function duplicarReactivo(r) {
+    // El duplicado se coloca justo despues de la original: su "orden" cae entre
+    // la original y la siguiente pregunta de la materia (como "insertar despues de").
+    const idxOrig = reactivos.findIndex((x) => x.id === r.id);
+    const sig = idxOrig >= 0 ? reactivos[idxOrig + 1] : null;
+    let ordenDup;
+    const oA = parseFloat(r.orden);
+    if (!Number.isNaN(oA)) {
+      const oB = sig ? parseFloat(sig.orden) : NaN;
+      if (!Number.isNaN(oB)) {
+        const medio = (oA + oB) / 2;
+        if (medio > oA && medio < oB) ordenDup = medio;
+      } else if (!sig) {
+        ordenDup = oA + 1;
+      }
+    }
     const res = await fetch('/api/admin/reactivos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         categoria_id: r.categoria_id,
+        orden: ordenDup,
         lectura_id: r.lectura_id || null,
         pregunta: r.pregunta,
         imagen_url: r.imagen_url || '',
