@@ -704,7 +704,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                       a.email.toLowerCase().includes(busquedaAlumno.toLowerCase());
                     const coincideFecha =
                       !filtroFechaAlumno ||
-                      (a.finalizadoEn && a.finalizadoEn.slice(0, 10) === filtroFechaAlumno);
+                      (a.finalizadoEn && new Date(a.finalizadoEn).toLocaleDateString('en-CA') === filtroFechaAlumno);
                     return coincideTexto && coincideFecha;
                   });
 
@@ -735,7 +735,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                         >
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 'bold', fontSize: 14 }}>{a.nombre}</div>
-                            <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>{a.email} · {a.intentos} intento(s)</div>
+                            <div style={{ fontSize: 12, color: '#999', marginTop: 2 }}>{a.email} · {a.intentos} intento(s){a.finalizadoEn ? ` · último: ${new Date(a.finalizadoEn).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}</div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                             <span
