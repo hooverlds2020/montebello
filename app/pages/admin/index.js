@@ -1495,6 +1495,21 @@ export default function AdminPage() {
             padding: 1px 0 !important;
             font-size: 12px !important;
           }
+          /* Marco de tamaño fijo (hoja carta): el pie azul siempre queda abajo
+             y el marco no depende de cuánto contenido lleve cada hoja. */
+          .ficha-registro {
+            display: flex !important;
+            flex-direction: column !important;
+            height: 255mm !important;
+            box-sizing: border-box !important;
+          }
+          .ficha-registro > * { flex-shrink: 0 !important; }
+          .ficha-registro > .solo-impresion { margin-top: auto !important; }
+          /* Hoja 2 de la ficha (test vocacional): empieza en página nueva. */
+          .ficha-pagina-2 {
+            break-before: page !important;
+            page-break-before: always !important;
+          }
           /* Pie de contacto: se deja envolver en 2 líneas si hace falta
              (ya hay espacio de sobra en la página), en vez de forzar 1 sola
              línea con overflow:hidden — eso era lo que recortaba el texto

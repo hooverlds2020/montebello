@@ -5,7 +5,7 @@
 import { useState } from 'react';
 
 // Mismos nombres que ve el alumno en su pantalla de resultado (pages/vocacional.js).
-const AREAS_VOCACIONAL = {
+export const AREAS_VOCACIONAL = {
   I: 'Arte y Creatividad',
   II: 'Ciencias Sociales',
   III: 'Económica, Administrativa y Financiera',
@@ -13,7 +13,7 @@ const AREAS_VOCACIONAL = {
   V: 'Ciencias Ecológicas, Biológicas y de la Salud',
 };
 const ACTIVIDADES_POR_AREA = 16; // cada area del instrumento tiene 16 actividades
-const PROFESIONES_VOCACIONAL = {
+export const PROFESIONES_VOCACIONAL = {
   "I": "Diseño gráfico, diseño y decoración de interiores, diseño de jardines, diseño de modas, diseño de joyas, artes plásticas (pintura, escultura, danza, teatro, artesanía, cerámica), dibujo publicitario, restauración y museología, modelaje, fotografía, gestión gráfica y publicitaria, locución y publicidad, actuación, camarografía, arte industrial, producción audiovisual y multimedia, comunicación y producción en radio y televisión, diseño del paisaje, cine y video, comunicación escénica para televisión, música.",
   "II": "Psicología, trabajo social, idiomas, educación internacional, historia y geografía, periodismo, periodismo digital, derecho, ciencias políticas, sociología, antropología, arqueología, gestión social y desarrollo, consejería familiar, comunicación y publicidad, administración educativa, educación especial, psicopedagogía, estimulación temprana, traducción simultánea, lingüística, educación de párvulos, bibliotecología, museología, relaciones internacionales y diplomacia, hotelería y turismo, teología.",
   "III": "Administración de empresas, contabilidad, auditoría, ventas, márquetin estratégico, gestión y negocios internacionales, gestión empresarial, gestión financiera, ingeniería comercial, comercio exterior, banca y finanzas, gestión de recursos humanos, ciencias económicas y financieras, ciencias empresariales, comercio electrónico, emprendimiento, gestión de organismos públicos, gestión de centros educativos.",

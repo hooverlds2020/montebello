@@ -2,7 +2,7 @@ import BoletaOficial from './BoletaOficial';
 import Link from 'next/link';
 import { btnStyle } from './estilos';
 import { useEffect, useState } from 'react';
-import ResultadosExtraAlumno from './ResultadosExtraAlumno';
+import ResultadosExtraAlumno, { AREAS_VOCACIONAL, PROFESIONES_VOCACIONAL } from './ResultadosExtraAlumno';
 import { INSTITUCION_POR_DEFECTO } from '../lib/useInstitucion';
 
 // Pestanas Lectura/Vocacional: este componente guarda su propia pestana en localStorage
@@ -376,6 +376,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
           )}
 
           {mostrandoFicha && !pestanaExtra && (
+            <>
             <div className="ficha-registro" style={{ background: '#fff', border: '1px solid #dde3ea', borderRadius: 10, padding: 28, maxWidth: 820 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '3px solid #0d3b66', paddingBottom: 14, marginBottom: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -599,6 +600,71 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                 <button onClick={guardarFicha} style={btnStyle('primario')}>💾 Guardar ficha</button>
               </div>
             </div>
+
+              {/* --- Hoja 2 de la ficha: resultado del test vocacional (solo al imprimir) --- */}
+              {detalleAlumno.vocacional && (() => {
+                const NOTA_RECUERDA = 'Recuerda: no te preocupes si el resultado no coincide con la carrera que tenías en mente. Este resultado es una guía orientativa de tus intereses; no es un diagnóstico ni una calificación.';
+                const areasVoc = Object.keys(AREAS_VOCACIONAL)
+                  .map((clave) => ({ clave, nombre: AREAS_VOCACIONAL[clave], puntaje: Number(detalleAlumno.vocacional.puntajes?.[clave]) || 0 }))
+                  .sort((a, b) => b.puntaje - a.puntaje)
+                  .slice(0, 2);
+                return (
+                  <div className="ficha-registro ficha-pagina-2 solo-impresion" style={{ display: 'none', background: '#fff', border: '1px solid #dde3ea', borderRadius: 10, padding: 28, maxWidth: 820 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '3px solid #0d3b66', paddingBottom: 14, marginBottom: 20 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/img/logo-montebello-icono.webp" alt="" style={{ width: 54, height: 'auto' }} />
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 15, color: '#0d3b66' }}>INSTITUTO EDUCATIVO MONTEBELLO</div>
+                          <div style={{ fontSize: 11, color: '#888', fontStyle: 'italic' }}>"Transformando la educación hacia la sociedad del conocimiento"</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, marginTop: 4 }}>FICHA DE REGISTRO</div>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right', fontSize: 11, color: '#a8791b', fontWeight: 700, border: '1px solid #e8d9b0', borderRadius: 6, padding: '4px 10px' }}>
+                        Modelo<br />CENEVAL
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 24px', marginBottom: 18, fontSize: 13 }}>
+                      <div><strong>Fecha de diagnóstico:</strong> {detalleAlumno.historial[0] ? new Date(detalleAlumno.historial[0].finalizadoEn).toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' }) : '—'}</div>
+                      <div><strong>Promedio general de examen:</strong> {detalleAlumno.historial[0] ? `${detalleAlumno.historial[0].porcentaje}%` : '—'}</div>
+                      <div style={{ gridColumn: '1 / -1' }}><strong>Nombre del alumno:</strong> {detalleAlumno.alumno.nombre}</div>
+                      <div><strong>Teléfono del alumno:</strong> {detalleAlumno.alumno.telefono || '—'}</div>
+                    </div>
+
+                    <div>
+                      <p style={{ fontWeight: 700, fontSize: 14, margin: '0 0 4px 0', color: '#0d3b66' }}>Resultados del test vocacional</p>
+                      <p style={{ fontSize: 11, color: '#888', margin: '0 0 10px 0' }}>
+                        {detalleAlumno.vocacional.fecha ? `Contestado el ${new Date(detalleAlumno.vocacional.fecha).toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' })} · ` : ''}
+                        Las dos áreas de mayor interés
+                      </p>
+                      {areasVoc.map((a, i) => (
+                        <div key={a.clave} style={{ marginBottom: 12, padding: '12px 14px', borderRadius: 8, border: '1px solid #c9d6e6', background: i === 0 ? '#e8f1fb' : '#f8fafc' }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.6, color: '#0d3b66', textTransform: 'uppercase' }}>{i + 1}ª opción</div>
+                          <div style={{ fontSize: 14, fontWeight: 700, margin: '2px 0 6px 0' }}>{a.nombre}</div>
+                          <div style={{ fontSize: 11.5, color: '#444', lineHeight: 1.5 }}>{PROFESIONES_VOCACIONAL[a.clave]}</div>
+                        </div>
+                      ))}
+                      <div style={{ fontSize: 11, color: '#666', fontStyle: 'italic', marginTop: 8 }}>{NOTA_RECUERDA}</div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', fontSize: 12, color: '#666', fontStyle: 'italic', margin: '20px 0' }}>
+                      {inst.directoraNombre} — {inst.directoraCargo}
+                    </div>
+
+                    <div className="solo-impresion" style={{ marginTop: 10, marginLeft: -14, marginRight: -14, marginBottom: -14, background: '#0d3b66', color: '#f0d99a', padding: '10px 14px', fontSize: 10 }}>
+                      <div className="ficha-footer-contacto" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, justifyContent: 'center' }}>
+                        <span>📱 {inst.telefono1}</span>
+                        {inst.telefono2 && <span>📞 {inst.telefono2}</span>}
+                        <span>📍 {inst.direccion}</span>
+                        <span>👍 {inst.razonSocial}</span>
+                        {inst.sitioWeb && <span>🌐 {inst.sitioWeb}</span>}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </>
           )}
         </div>
       )}
