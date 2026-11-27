@@ -1506,9 +1506,10 @@ export default function AdminPage() {
           .ficha-registro > * { flex-shrink: 0 !important; }
           .ficha-registro > .solo-impresion { margin-top: auto !important; }
           /* Hoja 2 de la ficha (test vocacional): empieza en página nueva. */
-          .ficha-pagina-2 {
+          .ficha-hoja-2 {
             break-before: page !important;
             page-break-before: always !important;
+            padding-top: 12.5mm !important;
           }
           /* Pie de contacto: se deja envolver en 2 líneas si hace falta
              (ya hay espacio de sobra en la página), en vez de forzar 1 sola

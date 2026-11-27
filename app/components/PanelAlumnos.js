@@ -609,6 +609,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                   .sort((a, b) => b.puntaje - a.puntaje)
                   .slice(0, 2);
                 return (
+                  <div className="ficha-hoja-2 solo-impresion" style={{ display: 'none' }}>
                   <div className="ficha-registro ficha-pagina-2 solo-impresion" style={{ display: 'none', background: '#fff', border: '1px solid #dde3ea', borderRadius: 10, padding: 28, maxWidth: 820 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '3px solid #0d3b66', paddingBottom: 14, marginBottom: 20 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -661,6 +662,7 @@ export default function PanelAlumnos({ alumnos, config, categorias }) {
                         {inst.sitioWeb && <span>🌐 {inst.sitioWeb}</span>}
                       </div>
                     </div>
+                  </div>
                   </div>
                 );
               })()}
