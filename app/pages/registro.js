@@ -25,6 +25,8 @@ export default function Registro() {
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState(null); // { tipo: 'CORREO_EXISTENTE' | 'POSIBLE_DUPLICADO', correos?: [] }
+  const [verPasswords, setVerPasswords] = useState(false);
   const [cargando, setCargando] = useState(false);
   // Registra qué campos ya "tocó" el usuario (les dio clic y salió), para
   // no mostrarle errores en rojo antes de que siquiera haya empezado a
@@ -40,9 +42,10 @@ export default function Registro() {
     setTocado((t) => ({ ...t, [campo]: true }));
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  async function handleSubmit(e, confirmarNuevaCuenta = false) {
+    if (e && e.preventDefault) e.preventDefault();
     setError('');
+    setAviso(null);
     setTocado({ email: true, password: true, password2: true });
 
     if (!REGEX_EMAIL.test(email)) {
@@ -58,18 +61,27 @@ export default function Registro() {
       return;
     }
     setCargando(true);
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, email, password, telefono, preparatoriaProcedencia }),
-    });
-    const data = await res.json();
-    setCargando(false);
-    if (!res.ok) {
-      setError(data.error);
-      return;
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, email: email.trim(), password, telefono, preparatoriaProcedencia, confirmarNuevaCuenta }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.codigo === 'CORREO_EXISTENTE' || data.codigo === 'POSIBLE_DUPLICADO') {
+          setAviso({ tipo: data.codigo, correos: data.correos || [] });
+        } else {
+          setError(data.error || 'No se pudo crear la cuenta. Intenta de nuevo.');
+        }
+        setCargando(false);
+        return;
+      }
+      router.push('/examen');
+    } catch (err) {
+      setError('No se pudo conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.');
+      setCargando(false);
     }
-    router.push('/examen');
   }
 
   const estiloInput = {
@@ -109,6 +121,9 @@ export default function Registro() {
               onBlur={() => marcarTocado('email')}
               required
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               inputMode="email"
               aria-invalid={tocado.email && !emailValido}
               className="input-registro-premium"
@@ -138,7 +153,7 @@ export default function Registro() {
               style={{ ...estiloInput, marginBottom: 12 }}
             />
             <input
-              type="password"
+              type={verPasswords ? 'text' : 'password'}
               placeholder="Contraseña (mínimo 6 caracteres)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -146,6 +161,9 @@ export default function Registro() {
               required
               minLength={6}
               autoComplete="new-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className="input-registro-premium"
               style={estiloInput}
             />
@@ -169,13 +187,16 @@ export default function Registro() {
               </div>
             )}
             <input
-              type="password"
+              type={verPasswords ? 'text' : 'password'}
               placeholder="Confirma tu contraseña"
               value={password2}
               onChange={(e) => setPassword2(e.target.value)}
               onBlur={() => marcarTocado('password2')}
               required
               autoComplete="new-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               aria-invalid={tocado.password2 && !passwordsCoinciden}
               className="input-registro-premium"
               style={tocado.password2 && !passwordsCoinciden ? estiloInputError : { ...estiloInput, marginBottom: 12 }}
@@ -183,6 +204,13 @@ export default function Registro() {
             {tocado.password2 && !passwordsCoinciden && (
               <p style={estiloErrorCampo}>Las contraseñas no coinciden</p>
             )}
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#555', margin: '4px 0 4px 2px', cursor: 'pointer' }}>
+              <input type="checkbox" checked={verPasswords} onChange={(e) => setVerPasswords(e.target.checked)} />
+              Mostrar contraseñas (para comprobar que las escribiste bien)
+            </label>
+            <p style={{ fontSize: 12, color: '#888', margin: '0 0 4px 2px' }}>
+              Anótala o guárdala: la necesitarás para volver a entrar.
+            </p>
             <button
               type="submit"
               disabled={cargando}
@@ -198,6 +226,35 @@ export default function Registro() {
           </form>
 
           {error && <p style={{ color: '#c0392b', fontSize: 13, marginTop: 12, marginBottom: 0 }}>{error}</p>}
+
+          {aviso && (
+            <div role="alert" style={{ marginTop: 16, background: '#fff8e1', border: '1px solid #f0d58a', borderRadius: 12, padding: 16, fontSize: 13, color: '#5c4500', lineHeight: 1.5 }}>
+              {aviso.tipo === 'CORREO_EXISTENTE' ? (
+                <p style={{ margin: '0 0 10px 0' }}>
+                  <strong>Este correo ya tiene una cuenta.</strong> No necesitas registrarte otra vez: inicia sesión o recupera tu contraseña.
+                </p>
+              ) : (
+                <p style={{ margin: '0 0 10px 0' }}>
+                  <strong>Parece que ya te registraste antes</strong> con{' '}
+                  {aviso.correos.join(', ')}. Si es tu cuenta, inicia sesión o recupera tu contraseña en lugar de crear otra.
+                </p>
+              )}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Link href="/login" style={{ background: '#0f2a44', color: '#fff', padding: '8px 14px', borderRadius: 8, textDecoration: 'none', fontWeight: 600 }}>Iniciar sesión</Link>
+                <Link href="/recuperar" style={{ background: '#fff', color: '#0f2a44', border: '1px solid #0f2a44', padding: '8px 14px', borderRadius: 8, textDecoration: 'none', fontWeight: 600 }}>Recuperar contraseña</Link>
+              </div>
+              {aviso.tipo === 'POSIBLE_DUPLICADO' && (
+                <button
+                  type="button"
+                  disabled={cargando}
+                  onClick={() => handleSubmit(null, true)}
+                  style={{ marginTop: 12, background: 'none', border: 'none', padding: 0, color: '#5c4500', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}
+                >
+                  No es mi cuenta, crear una nueva de todos modos
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div style={{ marginTop: 20, textAlign: 'center', fontSize: 13, color: '#666' }}>

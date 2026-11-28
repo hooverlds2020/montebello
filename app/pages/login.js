@@ -14,18 +14,23 @@ export default function LoginAlumno() {
     e.preventDefault();
     setError('');
     setCargando(true);
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    setCargando(false);
-    if (!res.ok) {
-      setError(data.error);
-      return;
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'No se pudo iniciar sesión. Intenta de nuevo.');
+        setCargando(false);
+        return;
+      }
+      router.push('/examen');
+    } catch (err) {
+      setError('No se pudo conectar con el servidor. Revisa tu conexión a internet e intenta de nuevo.');
+      setCargando(false);
     }
-    router.push('/examen');
   }
 
   return (
@@ -66,6 +71,11 @@ export default function LoginAlumno() {
         <div className="tarjeta-formulario" style={{ width: '100%', maxWidth: 380, background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(13,59,102,0.08)', border: '1px solid #eef1f5', padding: 36 }}>
           <h2 style={{ fontSize: 22, margin: '0 0 4px 0' }}>Iniciar sesión</h2>
           <p style={{ color: '#888', fontSize: 14, marginBottom: 28 }}>Ingresa tus datos para continuar.</p>
+          {router.query.expirada && (
+            <p style={{ background: '#fff8e1', border: '1px solid #f0d58a', color: '#7a5b00', fontSize: 13, padding: '10px 12px', borderRadius: 8, marginTop: -12, marginBottom: 20 }}>
+              Tu sesión no está activa o ya terminó. Inicia sesión de nuevo: las respuestas que ya habías guardado se conservan.
+            </p>
+          )}
 
           <form onSubmit={handleSubmit}>
             <label style={{ fontSize: 13, color: '#555', display: 'block', marginBottom: 4 }}>Correo electrónico</label>
@@ -75,6 +85,11 @@ export default function LoginAlumno() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="email"
               style={{ display: 'block', width: '100%', padding: '13px 14px', marginBottom: 16, boxSizing: 'border-box', border: '1px solid #ddd', borderRadius: 8, fontSize: 14 }}
             />
             <label style={{ fontSize: 13, color: '#555', display: 'block', marginBottom: 4 }}>Contraseña</label>
@@ -85,6 +100,10 @@ export default function LoginAlumno() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 style={{ display: 'block', width: '100%', padding: '13px 44px 13px 14px', boxSizing: 'border-box', border: '1px solid #ddd', borderRadius: 8, fontSize: 14 }}
               />
               <button

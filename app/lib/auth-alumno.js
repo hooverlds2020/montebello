@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 
 const SECRET = process.env.ALUMNO_JWT_SECRET || 'cambia-este-secreto-antes-de-produccion';
 const COOKIE_NAME = 'montebello_alumno_session';
+const DURACION_SEGUNDOS = 6 * 60 * 60;
 
 function crearTokenAlumno(alumnoId, sesionId) {
   return jwt.sign({ role: 'alumno', alumnoId, sesionId }, SECRET, { expiresIn: '6h' });
@@ -34,4 +35,23 @@ function getAlumnoDesdeRequest(req) {
   return verificarTokenAlumno(token);
 }
 
-module.exports = { crearTokenAlumno, verificarTokenAlumno, getAlumnoDesdeRequest, COOKIE_NAME };
+// Marca "Secure" solo cuando el sitio se sirve por HTTPS (SITE_URL), para no
+// romper pruebas locales por http.
+function sufijoSecure() {
+  return process.env.NODE_ENV === 'production' && String(process.env.SITE_URL || '').startsWith('https://')
+    ? '; Secure'
+    : '';
+}
+
+function cookieSesion(token) {
+  return `${COOKIE_NAME}=${token}; HttpOnly; Path=/; Max-Age=${DURACION_SEGUNDOS}; SameSite=Lax${sufijoSecure()}`;
+}
+
+function cookieBorrar() {
+  return `${COOKIE_NAME}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${sufijoSecure()}`;
+}
+
+module.exports = {
+  crearTokenAlumno, verificarTokenAlumno, getAlumnoDesdeRequest,
+  cookieSesion, cookieBorrar, COOKIE_NAME,
+};
