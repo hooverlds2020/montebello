@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { claveBorrador, leerBorrador, guardarBorrador, borrarBorrador } from '../lib/borrador';
 
 // Metadata de las 5 areas (nombre + carreras sugeridas), tomada
 // directamente del "Listado de profesiones por area" del PDF oficial.
@@ -58,6 +59,8 @@ export default function Vocacional() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [resultado, setResultado] = useState(null); // { puntajes } una vez terminado
+  const [borradorRecuperado, setBorradorRecuperado] = useState(false);
+  const claveRef = useRef(null); // clave del borrador de ESTE alumno
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -65,18 +68,35 @@ export default function Vocacional() {
         if (!res.ok) throw new Error();
         return res.json();
       })
-      .then(() => {
+      .then((yo) => {
+        claveRef.current = claveBorrador('vocacional', yo.id);
         Promise.all([
           fetch('/api/vocacional/estado').then((r) => r.json()),
           fetch('/api/vocacional/preguntas').then((r) => r.json()),
         ]).then(([d, preguntas]) => {
           setEstado(d);
           if (Array.isArray(preguntas)) setActividades(preguntas);
+          // Recupera lo que ya había marcado si se interrumpió a la mitad.
+          const borrador = leerBorrador(claveRef.current);
+          if (
+            Array.isArray(borrador) && borrador.length === 80 &&
+            borrador.every((r) => r === null || typeof r === 'boolean') &&
+            borrador.some((r) => r !== null)
+          ) {
+            setRespuestas(borrador);
+            setBorradorRecuperado(true);
+          }
           setCargando(false);
         });
       })
       .catch(() => router.push('/login'));
   }, []);
+
+  // Guarda el borrador cada vez que el alumno marca algo.
+  useEffect(() => {
+    if (cargando || resultado || !claveRef.current) return;
+    if (respuestas.some((r) => r != null)) guardarBorrador(claveRef.current, respuestas);
+  }, [respuestas, cargando, resultado]);
 
   async function enviar() {
     setError('');
@@ -93,13 +113,19 @@ export default function Vocacional() {
     const data = await res.json();
     setEnviando(false);
     if (!res.ok) {
-      setError(data.error);
+      if (res.status === 401) {
+        setError('Tu sesión terminó, pero tus respuestas siguen aquí. Abre el inicio de sesión en otra pestaña, entra de nuevo y vuelve a presionar el botón para guardar.');
+      } else {
+        setError(data.error);
+      }
       return;
     }
+    borrarBorrador(claveRef.current);
     setResultado(data);
   }
 
   async function cerrarSesion() {
+    borrarBorrador(claveRef.current);
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
   }
@@ -192,6 +218,11 @@ export default function Vocacional() {
   return (
     <div style={contenedor}>
       <h2 style={{ fontSize: 18, marginBottom: 4 }}>Test vocacional</h2>
+      {borradorRecuperado && (
+        <p style={{ background: '#eaf4ff', border: '1px solid #bcd9f5', color: '#1d4f7c', fontSize: 13, padding: '8px 12px', borderRadius: 8, margin: '8px 0 12px 0' }}>
+          Recuperamos las respuestas que ya habías marcado. Puedes continuar donde te quedaste.
+        </p>
+      )}
       <p style={{ fontSize: 13, color: '#888', marginBottom: 20 }}>
         Lee cada actividad y marca si te interesa o no. No hay respuestas correctas ni incorrectas — responde
         con sinceridad, esto es para ayudarte a conocer mejor tu orientación vocacional.

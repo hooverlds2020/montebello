@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { claveBorrador, leerBorrador, guardarBorrador, borrarBorrador } from '../lib/borrador';
 
 const ESCALA = [
   { valor: 1, texto: 'Nada de acuerdo' },
@@ -45,6 +46,7 @@ export default function Bienestar() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [finalizado, setFinalizado] = useState(false);
+  const claveRef = useRef(null); // clave del borrador de ESTE alumno
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -52,7 +54,8 @@ export default function Bienestar() {
         if (!res.ok) throw new Error();
         return res.json();
       })
-      .then(() => {
+      .then((yo) => {
+        claveRef.current = claveBorrador('bienestar', yo.id);
         Promise.all([
           fetch('/api/bienestar/estado').then((r) => r.json()),
           fetch('/api/bienestar/preguntas').then((r) => r.json()),
@@ -60,11 +63,28 @@ export default function Bienestar() {
           setEstado(d);
           if (d.generoGuardado) setGenero(d.generoGuardado);
           if (Array.isArray(preguntas)) setAfirmaciones(preguntas);
+          // Recupera lo que ya había respondido si se interrumpió a la mitad.
+          const borrador = leerBorrador(claveRef.current);
+          if (
+            borrador && Array.isArray(borrador.respuestas) && borrador.respuestas.length === 24 &&
+            borrador.respuestas.every((r) => r === null || [1, 2, 3, 4, 5].includes(r)) &&
+            borrador.respuestas.some((r) => r !== null)
+          ) {
+            setRespuestas(borrador.respuestas);
+            if (!d.generoGuardado && typeof borrador.genero === 'string') setGenero(borrador.genero);
+            if (Number.isInteger(borrador.pagina) && borrador.pagina >= 0 && Array.isArray(preguntas) && borrador.pagina < Math.ceil(preguntas.length / POR_PAGINA)) setPagina(borrador.pagina);
+          }
           setCargando(false);
         });
       })
       .catch(() => router.push('/login'));
   }, []);
+
+  // Guarda el borrador cada vez que el alumno responde algo.
+  useEffect(() => {
+    if (cargando || finalizado || !claveRef.current) return;
+    if (respuestas.some((r) => r != null)) guardarBorrador(claveRef.current, { respuestas, genero, pagina });
+  }, [respuestas, genero, pagina, cargando, finalizado]);
 
   async function enviar() {
     setError('');
@@ -85,13 +105,19 @@ export default function Bienestar() {
     const data = await res.json();
     setEnviando(false);
     if (!res.ok) {
-      setError(data.error);
+      if (res.status === 401) {
+        setError('Tu sesión terminó, pero tus respuestas siguen aquí. Abre el inicio de sesión en otra pestaña, entra de nuevo y vuelve a presionar el botón para guardar.');
+      } else {
+        setError(data.error);
+      }
       return;
     }
+    borrarBorrador(claveRef.current);
     setFinalizado(true);
   }
 
   async function cerrarSesion() {
+    borrarBorrador(claveRef.current);
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
   }

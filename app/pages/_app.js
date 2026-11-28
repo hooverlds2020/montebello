@@ -2,7 +2,13 @@
 // 401 (sesión vencida o cerrada), se lleva al alumno a iniciar sesión de nuevo
 // con un aviso claro, en lugar de dejarlo con un error suelto en pantalla.
 const PAGINAS_ALUMNO = ['/examen', '/lectura', '/vocacional', '/bienestar'];
-const API_SIN_REDIRECCION = ['/api/auth/login', '/api/auth/register', '/api/auth/forgot-password', '/api/auth/reset-password', '/api/auth/logout'];
+// /api/vocacional/guardar y /api/bienestar/guardar: ahí las respuestas viven en
+// la pantalla hasta el final; si la sesión caducó, la página debe mostrar el
+// error y conservarlas (no mandar al login y perderlas).
+const API_SIN_REDIRECCION = [
+  '/api/auth/login', '/api/auth/register', '/api/auth/forgot-password', '/api/auth/reset-password', '/api/auth/logout',
+  '/api/vocacional/guardar', '/api/bienestar/guardar',
+];
 
 // Se instala al cargar el módulo (antes de que cualquier página haga su
 // primer fetch), y una sola vez aunque Next recargue en desarrollo.
